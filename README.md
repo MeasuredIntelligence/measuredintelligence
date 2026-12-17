@@ -9,15 +9,11 @@
 </p>
 
 <p>
-  <a href="https://measuredintelligence.ai">measuredintelligence.ai</a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://docs.measured.dev">Docs</a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://www.npmjs.com/package/measuredintelligence">npm</a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://pypi.org/project/measuredintelligence/">PyPI</a>
-  &nbsp;&middot;&nbsp;
-  <a href="./LICENSE">Apache-2.0</a>
+  <a href="https://measuredintelligence.ai"><img alt="measuredintelligence.ai" src="https://img.shields.io/badge/measuredintelligence.ai-0a0a0b?style=flat-square&amp;color=0a0a0b" /></a>
+  <a href="https://docs.measured.dev"><img alt="Docs" src="https://img.shields.io/badge/Docs-docs.measured.dev-1e293b?style=flat-square&amp;labelColor=0a0a0b&amp;logo=readthedocs&amp;logoColor=9bc8ff" /></a>
+  <a href="https://www.npmjs.com/package/measuredintelligence"><img alt="npm" src="https://img.shields.io/npm/v/measuredintelligence?style=flat-square&amp;logo=npm&amp;logoColor=9bc8ff&amp;label=npm&amp;labelColor=0a0a0b&amp;color=1e293b" /></a>
+  <a href="https://pypi.org/project/measuredintelligence/"><img alt="PyPI" src="https://img.shields.io/pypi/v/measuredintelligence?style=flat-square&amp;logo=pypi&amp;logoColor=9bc8ff&amp;label=PyPI&amp;labelColor=0a0a0b&amp;color=1e293b" /></a>
+  <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache_2.0-1e293b?style=flat-square&amp;labelColor=0a0a0b&amp;logo=apache&amp;logoColor=9bc8ff" /></a>
 </p>
 
 Open-source shadow-replay engine, API contracts, and SDKs from
