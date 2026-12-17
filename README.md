@@ -11,6 +11,12 @@
 <p>
   <a href="https://measuredintelligence.ai">measuredintelligence.ai</a>
   &nbsp;&middot;&nbsp;
+  <a href="https://docs.measured.dev">Docs</a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://www.npmjs.com/package/measuredintelligence">npm</a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://pypi.org/project/measuredintelligence/">PyPI</a>
+  &nbsp;&middot;&nbsp;
   <a href="./LICENSE">Apache-2.0</a>
 </p>
 
