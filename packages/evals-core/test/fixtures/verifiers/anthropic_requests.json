@@ -1,0 +1,510 @@
+{
+  "requests": [
+    {
+      "name": "a system turn mid-conversation, as Claude Code sends its hooks' output",
+      "body": {
+        "model": "anthropic/claude-sonnet-5.5",
+        "max_tokens": 1024,
+        "messages": [
+          {
+            "role": "user",
+            "content": "Read words.txt"
+          },
+          {
+            "role": "system",
+            "content": [
+              {
+                "type": "text",
+                "text": "SessionStart hook: dummy context."
+              }
+            ]
+          }
+        ]
+      },
+      "sampling": {
+        "max_tokens": 1024
+      },
+      "parsed": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Read words.txt"
+          },
+          {
+            "role": "user",
+            "content": "SessionStart hook: dummy context."
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "name": "a system prompt, every block a turn holds, and a tool loop",
+      "body": {
+        "model": "anthropic/claude-sonnet-5.5",
+        "max_tokens": 1024,
+        "system": "You are a weather assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What's the weather here?",
+                "cache_control": {
+                  "type": "ephemeral"
+                }
+              },
+              {
+                "type": "image",
+                "source": {
+                  "type": "base64",
+                  "media_type": "image/png",
+                  "data": "iVBORw0K"
+                }
+              },
+              {
+                "type": "image",
+                "source": {
+                  "type": "url",
+                  "url": "https://example.com/sky.png"
+                }
+              },
+              {
+                "type": "document",
+                "source": {
+                  "type": "text",
+                  "media_type": "text/plain",
+                  "data": "notes"
+                }
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Look it up.",
+                "signature": "c2ln"
+              },
+              {
+                "type": "redacted_thinking",
+                "data": "ZW5j"
+              },
+              {
+                "type": "text",
+                "text": "Checking."
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_1",
+                "name": "get_weather",
+                "input": {
+                  "units": "celsius",
+                  "city": "Paris"
+                }
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_2",
+                "name": "search",
+                "toolset_name": "docs",
+                "input": {}
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_1",
+                "content": "{\"condition\": \"sunny\"}"
+              },
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_2",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  },
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ],
+                "is_error": true
+              },
+              {
+                "type": "text",
+                "text": "Thanks."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": "It's sunny."
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_3"
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "The current weather in a city.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              }
+            },
+            "cache_control": {
+              "type": "ephemeral"
+            }
+          },
+          {
+            "type": "custom",
+            "name": "ping",
+            "input_schema": {
+              "type": "object"
+            },
+            "strict": true
+          },
+          {
+            "type": "web_search_20250305",
+            "name": "web_search",
+            "max_uses": 3
+          },
+          {
+            "type": "mcp_toolset",
+            "mcp_server_name": "docs"
+          }
+        ],
+        "stream": true,
+        "metadata": {
+          "user_id": "u_1"
+        },
+        "temperature": 0.2,
+        "top_k": 40,
+        "stop_sequences": [
+          "\n\nHuman:"
+        ],
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "tool_choice": {
+          "type": "auto",
+          "disable_parallel_tool_use": true
+        },
+        "output_config": {
+          "effort": "max",
+          "format": {
+            "type": "json_schema",
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "service_tier": "auto"
+      },
+      "sampling": {
+        "temperature": 0.2,
+        "reasoning_effort": "max",
+        "max_tokens": 1024,
+        "top_k": 40,
+        "stop_sequences": [
+          "\n\nHuman:"
+        ],
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "tool_choice": {
+          "type": "auto",
+          "disable_parallel_tool_use": true
+        },
+        "output_config": {
+          "format": {
+            "type": "json_schema",
+            "schema": {
+              "type": "object"
+            }
+          }
+        },
+        "service_tier": "auto"
+      },
+      "parsed": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a weather assistant."
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What's the weather here?"
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,iVBORw0K"
+                }
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "https://example.com/sky.png"
+                }
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": "Checking.",
+            "reasoning_content": "Look it up.",
+            "tool_calls": [
+              {
+                "id": "toolu_1",
+                "type": "function",
+                "name": "get_weather",
+                "arguments": "{\"units\": \"celsius\", \"city\": \"Paris\"}"
+              },
+              {
+                "id": "toolu_2",
+                "type": "function",
+                "name": "search",
+                "namespace": "docs",
+                "arguments": "{}"
+              }
+            ],
+            "provider_state": [
+              {
+                "type": "redacted_thinking",
+                "data": "ZW5j"
+              },
+              {
+                "type": "thinking",
+                "thinking": "Look it up.",
+                "signature": "c2ln"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "toolu_1",
+            "content": "{\"condition\": \"sunny\"}"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "toolu_2",
+            "content": [
+              {
+                "type": "text",
+                "text": "a"
+              },
+              {
+                "type": "text",
+                "text": "b"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": "Thanks."
+          },
+          {
+            "role": "assistant",
+            "content": "It's sunny."
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "toolu_3",
+            "content": []
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "name": "get_weather",
+            "description": "The current weather in a city.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              }
+            },
+            "cache_control": {
+              "type": "ephemeral"
+            }
+          },
+          {
+            "type": "function",
+            "name": "ping",
+            "description": "",
+            "parameters": {
+              "type": "object"
+            },
+            "strict": true
+          },
+          {
+            "type": "web_search_20250305",
+            "name": "web_search",
+            "description": "",
+            "parameters": {},
+            "max_uses": 3
+          },
+          {
+            "type": "mcp_toolset",
+            "name": "docs",
+            "description": "",
+            "parameters": {},
+            "mcp_server_name": "docs"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a system prompt in one block, and effort alone in output_config",
+      "body": {
+        "model": "anthropic/claude-sonnet-5.5",
+        "max_tokens": 64,
+        "system": [
+          {
+            "type": "text",
+            "text": "Be brief.",
+            "cache_control": {
+              "type": "ephemeral"
+            }
+          }
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "hi"
+              }
+            ]
+          }
+        ],
+        "output_config": {
+          "effort": "low"
+        }
+      },
+      "sampling": {
+        "reasoning_effort": "low",
+        "max_tokens": 64
+      },
+      "parsed": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "Be brief."
+          },
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "name": "a system prompt in two blocks, an empty assistant turn, and no tools",
+      "body": {
+        "model": "anthropic/claude-sonnet-5.5",
+        "max_tokens": 64,
+        "system": [
+          {
+            "type": "text",
+            "text": "Be brief."
+          },
+          {
+            "type": "text",
+            "text": "Be kind."
+          }
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          },
+          {
+            "role": "assistant",
+            "content": []
+          }
+        ],
+        "tools": []
+      },
+      "sampling": {
+        "max_tokens": 64
+      },
+      "parsed": {
+        "messages": [
+          {
+            "role": "system",
+            "content": [
+              {
+                "type": "text",
+                "text": "Be brief."
+              },
+              {
+                "type": "text",
+                "text": "Be kind."
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": "hi"
+          },
+          {
+            "role": "assistant"
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "name": "a tool with no name, which verifiers rejects",
+      "body": {
+        "model": "anthropic/claude-sonnet-5.5",
+        "max_tokens": 64,
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": [
+          {
+            "input_schema": {
+              "type": "object"
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "max_tokens": 64
+      },
+      "parsed": null
+    }
+  ]
+}

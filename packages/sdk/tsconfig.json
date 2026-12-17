@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "test"],
+  "exclude": ["src/scripts"],
+  "references": [{ "path": "../api" }],
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "measuredintelligence/evals": ["./src/index.ts"],
+      "measuredintelligence/evals/vitest": ["./src/vitest/Test.ts"],
+      "measuredintelligence/evals/vitest/config": ["./src/vitest/Config.ts"]
+    },
+    "composite": false,
+    "declaration": false,
+    "emitDeclarationOnly": false,
+    "noEmit": true
+  }
+}

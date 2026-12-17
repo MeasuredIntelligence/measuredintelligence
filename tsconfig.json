@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "files": [],
+  "references": [
+    { "path": "packages/evals-core" },
+    { "path": "packages/evals-core/test" },
+    { "path": "packages/evals-core/test/fixtures" },
+    { "path": "packages/api" },
+    { "path": "packages/api/test" },
+    { "path": "packages/sdk" },
+    { "path": "packages/sdk/src/scripts" }
+  ]
+}

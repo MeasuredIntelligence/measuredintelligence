@@ -1,0 +1,211 @@
+{
+  "cases": [
+    {
+      "name": "a structured verdict",
+      "judge": "right_answer",
+      "model": "dummy/judge",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Is the candidate equivalent to the reference?"
+        }
+      ],
+      "content": "{\"reason\":\"Same call.\",\"verdict\":\"yes\"}",
+      "parsed": {
+        "reason": "Same call.",
+        "verdict": "yes"
+      },
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 14,
+        "cost": 0.00021
+      },
+      "judge_calls": [
+        {
+          "name": "right_answer",
+          "request": {
+            "model": "dummy/judge",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Is the candidate equivalent to the reference?"
+              }
+            ]
+          },
+          "response": {
+            "message": {
+              "role": "assistant",
+              "content": "{\"reason\":\"Same call.\",\"verdict\":\"yes\"}",
+              "reasoning_content": null,
+              "tool_calls": null,
+              "provider_state": null
+            },
+            "parsed": {
+              "reason": "Same call.",
+              "verdict": "yes"
+            },
+            "usage": {
+              "prompt_tokens": 120,
+              "completion_tokens": 14,
+              "cached_input_tokens": null,
+              "reasoning_tokens": null,
+              "cost": 0.00021
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a reply that isn't a verdict",
+      "judge": "right_answer",
+      "model": "dummy/judge",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Is the candidate equivalent to the reference?"
+        }
+      ],
+      "content": "Yes, they are equivalent.",
+      "parsed": null,
+      "usage": {
+        "prompt_tokens": 20,
+        "completion_tokens": 6,
+        "cached_input_tokens": 100,
+        "reasoning_tokens": 4,
+        "cost": 0.0001
+      },
+      "judge_calls": [
+        {
+          "name": "right_answer",
+          "request": {
+            "model": "dummy/judge",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Is the candidate equivalent to the reference?"
+              }
+            ]
+          },
+          "response": {
+            "message": {
+              "role": "assistant",
+              "content": "Yes, they are equivalent.",
+              "reasoning_content": null,
+              "tool_calls": null,
+              "provider_state": null
+            },
+            "parsed": null,
+            "usage": {
+              "prompt_tokens": 20,
+              "completion_tokens": 6,
+              "cached_input_tokens": 100,
+              "reasoning_tokens": 4,
+              "cost": 0.0001
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "no usage",
+      "judge": "right_answer",
+      "model": "dummy/judge",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Is the candidate equivalent to the reference?"
+        }
+      ],
+      "content": "{\"reason\":\"Other answer.\",\"verdict\":\"no\"}",
+      "parsed": {
+        "reason": "Other answer.",
+        "verdict": "no"
+      },
+      "usage": null,
+      "judge_calls": [
+        {
+          "name": "right_answer",
+          "request": {
+            "model": "dummy/judge",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Is the candidate equivalent to the reference?"
+              }
+            ]
+          },
+          "response": {
+            "message": {
+              "role": "assistant",
+              "content": "{\"reason\":\"Other answer.\",\"verdict\":\"no\"}",
+              "reasoning_content": null,
+              "tool_calls": null,
+              "provider_state": null
+            },
+            "parsed": {
+              "reason": "Other answer.",
+              "verdict": "no"
+            },
+            "usage": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "no content",
+      "judge": "right_answer",
+      "model": "dummy/judge",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a support agent."
+        },
+        {
+          "role": "user",
+          "content": "Is the candidate equivalent to the reference?"
+        }
+      ],
+      "content": null,
+      "parsed": null,
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 0
+      },
+      "judge_calls": [
+        {
+          "name": "right_answer",
+          "request": {
+            "model": "dummy/judge",
+            "messages": [
+              {
+                "role": "system",
+                "content": "You are a support agent."
+              },
+              {
+                "role": "user",
+                "content": "Is the candidate equivalent to the reference?"
+              }
+            ]
+          },
+          "response": {
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "reasoning_content": null,
+              "tool_calls": null,
+              "provider_state": null
+            },
+            "parsed": null,
+            "usage": {
+              "prompt_tokens": 120,
+              "completion_tokens": 0,
+              "cached_input_tokens": null,
+              "reasoning_tokens": null,
+              "cost": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

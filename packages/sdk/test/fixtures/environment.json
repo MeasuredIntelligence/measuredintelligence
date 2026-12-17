@@ -1,0 +1,117 @@
+[
+  {
+    "case": "a laptop: no CI, nothing set",
+    "variables": {},
+    "chosen": { "source": "local" }
+  },
+  {
+    "case": "GitHub Actions: the workflow run and its attempt",
+    "variables": { "CI": "true", "GITHUB_ACTIONS": "true", "GITHUB_RUN_ID": "9876543210", "GITHUB_RUN_ATTEMPT": "2" },
+    "chosen": { "key": "github/9876543210/2", "source": "ci" }
+  },
+  {
+    "case": "GitLab CI: the pipeline",
+    "variables": { "CI": "true", "GITLAB_CI": "true", "CI_PIPELINE_ID": "1234567", "CI_JOB_ID": "7654321" },
+    "chosen": { "key": "gitlab/1234567", "source": "ci" }
+  },
+  {
+    "case": "CircleCI: the workflow",
+    "variables": {
+      "CI": "true",
+      "CIRCLECI": "true",
+      "CIRCLE_WORKFLOW_ID": "6a1f8c2e-4b7d-4e2a-9c3b-0d5e6f7a8b9c",
+      "CIRCLE_BUILD_NUM": "42"
+    },
+    "chosen": { "key": "circleci/6a1f8c2e-4b7d-4e2a-9c3b-0d5e6f7a8b9c", "source": "ci" }
+  },
+  {
+    "case": "Buildkite: the build",
+    "variables": { "CI": "true", "BUILDKITE": "true", "BUILDKITE_BUILD_ID": "0190a3b4-5c6d-7e8f-9a0b-1c2d3e4f5a6b" },
+    "chosen": { "key": "buildkite/0190a3b4-5c6d-7e8f-9a0b-1c2d3e4f5a6b", "source": "ci" }
+  },
+  {
+    "case": "another CI: CI set, no id of the run it knows",
+    "variables": { "CI": "1" },
+    "chosen": { "source": "ci" }
+  },
+  {
+    "case": "CI set to 0 is not a CI",
+    "variables": { "CI": "0" },
+    "chosen": { "source": "local" }
+  },
+  {
+    "case": "Jenkins, which sets no CI: local, unless the job says",
+    "variables": { "JENKINS_URL": "https://jenkins.dummy.test/", "BUILD_ID": "42" },
+    "chosen": { "source": "local" }
+  },
+  {
+    "case": "CI set to false is not a CI",
+    "variables": { "CI": "false" },
+    "chosen": { "source": "local" }
+  },
+  {
+    "case": "the MEASURED_EVAL_ variables over the CI's",
+    "variables": {
+      "CI": "true",
+      "GITHUB_RUN_ID": "9876543210",
+      "GITHUB_RUN_ATTEMPT": "1",
+      "MEASURED_EVAL_KEY": "nightly-2026-11-12",
+      "MEASURED_EVAL_SOURCE": "local",
+      "MEASURED_EVAL_MODEL": "anthropic/claude-haiku-5-5"
+    },
+    "chosen": { "model": "anthropic/claude-haiku-5-5", "key": "nightly-2026-11-12", "source": "local" }
+  },
+  {
+    "case": "legacy AMBRAL_EVAL_ variables still apply as fallbacks",
+    "variables": {
+      "CI": "true",
+      "GITHUB_RUN_ID": "9876543210",
+      "GITHUB_RUN_ATTEMPT": "1",
+      "AMBRAL_EVAL_KEY": "legacy-2026-11-12",
+      "AMBRAL_EVAL_SOURCE": "local",
+      "AMBRAL_EVAL_MODEL": "anthropic/claude-haiku-5-5"
+    },
+    "chosen": { "model": "anthropic/claude-haiku-5-5", "key": "legacy-2026-11-12", "source": "local" }
+  },
+  {
+    "case": "MEASURED_EVAL_ variables take precedence over legacy AMBRAL_EVAL_ variables",
+    "variables": {
+      "MEASURED_EVAL_KEY": "measured-key",
+      "AMBRAL_EVAL_KEY": "legacy-key",
+      "MEASURED_EVAL_SOURCE": "ci",
+      "AMBRAL_EVAL_SOURCE": "local",
+      "MEASURED_EVAL_MODEL": "measured/model",
+      "AMBRAL_EVAL_MODEL": "legacy/model"
+    },
+    "chosen": { "model": "measured/model", "key": "measured-key", "source": "ci" }
+  },
+  {
+    "case": "a laptop that marks its runs of record",
+    "variables": { "MEASURED_EVAL_SOURCE": "ci" },
+    "chosen": { "source": "ci" }
+  },
+  {
+    "case": "empty variables are unset",
+    "variables": {
+      "CI": "",
+      "MEASURED_EVAL_KEY": "",
+      "MEASURED_EVAL_SOURCE": "",
+      "MEASURED_EVAL_MODEL": "",
+      "AMBRAL_EVAL_KEY": "",
+      "AMBRAL_EVAL_SOURCE": "",
+      "AMBRAL_EVAL_MODEL": ""
+    },
+    "chosen": { "source": "local" }
+  },
+  {
+    "case": "what the code says, over every variable",
+    "variables": {
+      "CI": "true",
+      "GITHUB_RUN_ID": "9876543210",
+      "MEASURED_EVAL_KEY": "dummy-env-key",
+      "MEASURED_EVAL_MODEL": "dummy/env-model"
+    },
+    "given": { "key": "dummy-code-key", "source": "local", "model": "dummy/code-model" },
+    "chosen": { "model": "dummy/code-model", "key": "dummy-code-key", "source": "local" }
+  }
+]

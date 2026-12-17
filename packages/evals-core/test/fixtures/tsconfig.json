@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../../../tsconfig.base.json",
+  "include": ["verifiers/**/*.ts", "verifiers/**/*.json"],
+  "references": [{ "path": "../.." }],
+  "compilerOptions": {
+    "types": ["node"]
+  }
+}

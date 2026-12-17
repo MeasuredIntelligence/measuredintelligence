@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "name": "no responses",
+      "usages": [],
+      "aggregate": null
+    },
+    {
+      "name": "one response reporting every field",
+      "usages": [
+        {
+          "prompt_tokens": 100,
+          "completion_tokens": 10,
+          "cached_input_tokens": 50,
+          "reasoning_tokens": 4,
+          "cost": 0.0012
+        }
+      ],
+      "aggregate": {
+        "prompt_tokens": 100,
+        "completion_tokens": 10,
+        "cached_input_tokens": 50,
+        "reasoning_tokens": 4,
+        "cost": 0.0012
+      }
+    },
+    {
+      "name": "responses reporting only tokens",
+      "usages": [
+        {
+          "prompt_tokens": 1,
+          "completion_tokens": 2
+        },
+        {
+          "prompt_tokens": 3,
+          "completion_tokens": 4
+        }
+      ],
+      "aggregate": {
+        "prompt_tokens": 4,
+        "completion_tokens": 6
+      }
+    },
+    {
+      "name": "a field one response leaves out sums over those that report it",
+      "usages": [
+        {
+          "prompt_tokens": 100,
+          "completion_tokens": 10,
+          "cached_input_tokens": 60,
+          "reasoning_tokens": 4
+        },
+        {
+          "prompt_tokens": 20,
+          "completion_tokens": 6,
+          "cached_input_tokens": 0,
+          "cost": 0.0002
+        },
+        {
+          "prompt_tokens": 5,
+          "completion_tokens": 1,
+          "reasoning_tokens": 2,
+          "cost": 0.0001
+        }
+      ],
+      "aggregate": {
+        "prompt_tokens": 125,
+        "completion_tokens": 17,
+        "cached_input_tokens": 60,
+        "reasoning_tokens": 6,
+        "cost": 0.00030000000000000003
+      }
+    },
+    {
+      "name": "fields written as null count as unreported",
+      "usages": [
+        {
+          "prompt_tokens": 120,
+          "completion_tokens": 14,
+          "cached_input_tokens": null,
+          "reasoning_tokens": null,
+          "cost": 0.00021
+        },
+        {
+          "prompt_tokens": 20,
+          "completion_tokens": 6,
+          "cached_input_tokens": null,
+          "reasoning_tokens": 4,
+          "cost": null
+        }
+      ],
+      "aggregate": {
+        "prompt_tokens": 140,
+        "completion_tokens": 20,
+        "reasoning_tokens": 4,
+        "cost": 0.00021
+      }
+    }
+  ]
+}

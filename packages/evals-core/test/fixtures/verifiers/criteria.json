@@ -1,0 +1,212 @@
+{
+  "valid": [
+    {
+      "name": "only a name and text",
+      "criterion": {
+        "name": "confirms",
+        "text": "The reply asks the user to confirm before refunding."
+      },
+      "dumped": {
+        "name": "confirms",
+        "text": "The reply asks the user to confirm before refunding.",
+        "weight": 1.0,
+        "choices": [
+          "no",
+          "yes"
+        ]
+      }
+    },
+    {
+      "name": "graded choices and a weight",
+      "criterion": {
+        "name": "polite",
+        "text": "The reply is polite.",
+        "weight": 2.5,
+        "choices": [
+          "no",
+          "partly",
+          "yes"
+        ]
+      },
+      "dumped": {
+        "name": "polite",
+        "text": "The reply is polite.",
+        "weight": 2.5,
+        "choices": [
+          "no",
+          "partly",
+          "yes"
+        ]
+      }
+    },
+    {
+      "name": "a weight of 0",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": 0
+      },
+      "dumped": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": 0.0,
+        "choices": [
+          "no",
+          "yes"
+        ]
+      }
+    },
+    {
+      "name": "an empty name and text",
+      "criterion": {
+        "name": "",
+        "text": ""
+      },
+      "dumped": {
+        "name": "",
+        "text": "",
+        "weight": 1.0,
+        "choices": [
+          "no",
+          "yes"
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "one choice",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "choices": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "name": "a repeated choice",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "choices": [
+          "no",
+          "yes",
+          "no"
+        ]
+      }
+    },
+    {
+      "name": "a negative weight",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": -1
+      }
+    },
+    {
+      "name": "a null weight",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": null
+      }
+    },
+    {
+      "name": "null choices",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "choices": null
+      }
+    },
+    {
+      "name": "no text",
+      "criterion": {
+        "name": "dummy"
+      }
+    },
+    {
+      "name": "no name",
+      "criterion": {
+        "text": "Dummy criterion."
+      }
+    }
+  ],
+  "lax": [
+    {
+      "name": "a weight written as a string",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": "2"
+      },
+      "dumped": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": 2.0,
+        "choices": [
+          "no",
+          "yes"
+        ]
+      }
+    },
+    {
+      "name": "a weight written as a boolean",
+      "criterion": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": true
+      },
+      "dumped": {
+        "name": "dummy",
+        "text": "Dummy criterion.",
+        "weight": 1.0,
+        "choices": [
+          "no",
+          "yes"
+        ]
+      }
+    }
+  ],
+  "scores": [
+    {
+      "choices": [
+        "no",
+        "yes"
+      ],
+      "scores": {
+        "no": 0.0,
+        "yes": 1.0
+      }
+    },
+    {
+      "choices": [
+        "no",
+        "partly",
+        "yes"
+      ],
+      "scores": {
+        "no": 0.0,
+        "partly": 0.5,
+        "yes": 1.0
+      }
+    },
+    {
+      "choices": [
+        "bad",
+        "poor",
+        "fair",
+        "good",
+        "great"
+      ],
+      "scores": {
+        "bad": 0.0,
+        "poor": 0.25,
+        "fair": 0.5,
+        "good": 0.75,
+        "great": 1.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "name": "measuredintelligence",
+  "version": "0.2.2",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "The Measured Intelligence SDK: report offline eval suites, hand each scenario's agent its headers, and close runs.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MeasuredIntelligence/measuredintelligence.git",
+    "directory": "packages/sdk"
+  },
+  "exports": {
+    "./evals": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./evals/vitest": {
+      "types": "./dist/vitest/Test.d.ts",
+      "default": "./dist/vitest/Test.js"
+    },
+    "./evals/vitest/config": {
+      "types": "./dist/vitest/Config.d.ts",
+      "default": "./dist/vitest/Config.js"
+    },
+    "./evals/vitest/setup": {
+      "types": "./dist/vitest/Setup.d.ts",
+      "default": "./dist/vitest/Setup.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun src/scripts/build.ts",
+    "prepack": "bun run build"
+  },
+  "peerDependencies": {
+    "@types/node": ">=22",
+    "vitest": ">=5.0.4 <6"
+  },
+  "peerDependenciesMeta": {
+    "@types/node": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@measuredintelligence/api": "workspace:*",
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "4.2.1",
+    "@types/node": "26.6.4",
+    "effect": "4.2.1",
+    "vitest": "5.0.4"
+  }
+}

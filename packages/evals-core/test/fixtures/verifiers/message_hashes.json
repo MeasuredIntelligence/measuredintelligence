@@ -1,0 +1,558 @@
+{
+  "pairs": [
+    {
+      "name": "system",
+      "message": {
+        "role": "system",
+        "content": "You are a support agent."
+      },
+      "message_hash": "9a7217fd27fe93c910f74379af8e8833"
+    },
+    {
+      "name": "system parts",
+      "message": {
+        "role": "system",
+        "content": [
+          {
+            "type": "text",
+            "text": "You are a support agent."
+          }
+        ]
+      },
+      "message_hash": "cba2ab33685947db6244b0d3899e5165"
+    },
+    {
+      "name": "user",
+      "message": {
+        "role": "user",
+        "content": "Where's order 123?"
+      },
+      "message_hash": "45b84e6280ec378150318d212bac62f4"
+    },
+    {
+      "name": "user empty",
+      "message": {
+        "role": "user",
+        "content": ""
+      },
+      "message_hash": "340925e74444d0fa023eb707b853092f"
+    },
+    {
+      "name": "user empty parts",
+      "message": {
+        "role": "user",
+        "content": []
+      },
+      "message_hash": "b4a9a92ee79fa88037697809db0277ac"
+    },
+    {
+      "name": "user unicode",
+      "message": {
+        "role": "user",
+        "content": "Ou est ma commande ? 🚚 — ключ «123»"
+      },
+      "message_hash": "36d87df62fb2afa2cccbf8ca813a4f66"
+    },
+    {
+      "name": "user parts",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "What is in this picture?"
+          },
+          {
+            "type": "image_url",
+            "image_url": {
+              "url": "https://example.com/a.png"
+            }
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ]
+      },
+      "message_hash": "c4f42967c4a1fe5e9e1905537f0f4bcc"
+    },
+    {
+      "name": "assistant text",
+      "message": {
+        "role": "assistant",
+        "content": "It shipped, arriving Friday."
+      },
+      "message_hash": "afb5c3acef0a0c9e19daebcf380ba51f"
+    },
+    {
+      "name": "assistant content empty",
+      "message": {
+        "role": "assistant",
+        "content": ""
+      },
+      "message_hash": "9f7d408ee618b5c30cf569adad948dec"
+    },
+    {
+      "name": "assistant content null",
+      "message": {
+        "role": "assistant",
+        "content": null
+      },
+      "message_hash": "9f7d408ee618b5c30cf569adad948dec"
+    },
+    {
+      "name": "assistant content absent",
+      "message": {
+        "role": "assistant"
+      },
+      "message_hash": "9f7d408ee618b5c30cf569adad948dec"
+    },
+    {
+      "name": "assistant reasoning",
+      "message": {
+        "role": "assistant",
+        "content": "Done.",
+        "reasoning_content": "The user wants an update."
+      },
+      "message_hash": "aeef687d039dfd3c9f5ed2148d28141f"
+    },
+    {
+      "name": "assistant reasoning empty",
+      "message": {
+        "role": "assistant",
+        "content": "Done.",
+        "reasoning_content": ""
+      },
+      "message_hash": "242f92a0478a73634b70c751b78cd704"
+    },
+    {
+      "name": "assistant tool call",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "type": "function",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123, \"fields\": [\"status\", \"eta\"]}"
+          }
+        ]
+      },
+      "message_hash": "213b5d24057f5421936e456bf28aa72d"
+    },
+    {
+      "name": "assistant tool call reordered arguments",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_order",
+            "arguments": "{ \"fields\" : [ \"status\", \"eta\" ],\n  \"order_id\": 123 }"
+          }
+        ]
+      },
+      "message_hash": "213b5d24057f5421936e456bf28aa72d"
+    },
+    {
+      "name": "assistant parallel tool calls",
+      "message": {
+        "role": "assistant",
+        "content": "Looking both up.",
+        "tool_calls": [
+          {
+            "id": "call_a",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 1}"
+          },
+          {
+            "id": "call_b",
+            "name": "get_customer",
+            "namespace": "crm",
+            "arguments": "{\"email\": \"a@example.com\"}"
+          }
+        ]
+      },
+      "message_hash": "371c759de9f6e81dfe3ded6edc8c475d"
+    },
+    {
+      "name": "assistant tool call numbers",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_n",
+            "name": "set",
+            "arguments": "{\"int\": 10, \"float\": 1.0, \"neg\": -0, \"negf\": -0.0, \"small\": 1e-7, \"big\": 12345678901234567890123, \"bigf\": 1e16, \"fixed\": 1e15, \"tiny\": 0.0001, \"exp\": 2.5E+3, \"inf\": 1e400, \"nan\": NaN, \"ninf\": -Infinity, \"pi\": 3.141592653589793}"
+          }
+        ]
+      },
+      "message_hash": "1eb30790550be0b6d9c81ff387c59340"
+    },
+    {
+      "name": "assistant tool call strings",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_s",
+            "name": "note",
+            "arguments": "{\"z\": \"last\", \"a\": \"caf\\u00e9 é 🔑 \\ud83d\\udd11\", \"\\u00e9\": 1, \"e\": 2, \"ctl\": \"tab\\tnl\\n\\u0001\\u007f\", \"slash\": \"a\\/b\", \"quote\": \"\\\"q\\\"\", \"nested\": {\"y\": [true, false, null, {\"b\": 1, \"a\": 2}]}, \"dup\": 1, \"dup\": 2}"
+          }
+        ]
+      },
+      "message_hash": "7b82a490b54fce11fb192935a379a6ae"
+    },
+    {
+      "name": "assistant tool call astral keys",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_k",
+            "name": "keys",
+            "arguments": "{\"\\uffff\": 1, \"\\ud83d\\ude00\": 2, \"\\ue000\": 3, \"~\": 4}"
+          }
+        ]
+      },
+      "message_hash": "0507640f00513d0bb88e6bf6d0e1200d"
+    },
+    {
+      "name": "assistant tool call invalid json",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_x",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123,"
+          }
+        ]
+      },
+      "message_hash": "f2d58eb6dd9df316420bb4ae4759f3c9"
+    },
+    {
+      "name": "assistant tool call trailing data",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_t",
+            "name": "f",
+            "arguments": "{\"a\": 1} {\"b\": 2}"
+          }
+        ]
+      },
+      "message_hash": "528a3ed8ca77a1566134d7818db6b1d1"
+    },
+    {
+      "name": "assistant tool call empty arguments",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_e",
+            "name": "ping",
+            "arguments": ""
+          }
+        ]
+      },
+      "message_hash": "6efa47ab082911ecd5d651fb1cbe9805"
+    },
+    {
+      "name": "assistant tool call scalar arguments",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "a",
+            "arguments": " \"just a string\" "
+          },
+          {
+            "id": "call_2",
+            "name": "b",
+            "arguments": "[1, 2.50, [], {}]"
+          },
+          {
+            "id": "call_3",
+            "name": "c",
+            "arguments": "01"
+          },
+          {
+            "id": "call_4",
+            "name": "d",
+            "arguments": "1."
+          },
+          {
+            "id": "call_5",
+            "name": "e",
+            "arguments": "\"raw \u0001 control\""
+          }
+        ]
+      },
+      "message_hash": "388074df173eff1e24feda64502b4231"
+    },
+    {
+      "name": "assistant custom tool call",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_c",
+            "type": "custom",
+            "name": "apply_patch",
+            "arguments": "{\"b\": 1, \"a\": 2}"
+          }
+        ]
+      },
+      "message_hash": "ad24e046814f99a0bf69343a8372901f"
+    },
+    {
+      "name": "assistant provider state",
+      "message": {
+        "role": "assistant",
+        "content": "Answer.",
+        "tool_calls": [
+          {
+            "id": "fc_1",
+            "name": "get_order",
+            "arguments": "{}"
+          }
+        ],
+        "provider_state": [
+          {
+            "type": "reasoning",
+            "id": "rs_1",
+            "encrypted_content": "enc==",
+            "summary": []
+          },
+          {
+            "type": "reasoning",
+            "id": "rs_2",
+            "summary": [
+              {
+                "type": "summary_text",
+                "text": "x"
+              }
+            ]
+          },
+          {
+            "type": "message",
+            "role": "assistant",
+            "phase": "final",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Answer."
+              },
+              {
+                "type": "refusal",
+                "refusal": "no"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Answer."
+              }
+            ]
+          },
+          {
+            "type": "function_call",
+            "call_id": "fc_1",
+            "signature": "sig"
+          },
+          {
+            "type": "function_call",
+            "call_id": "fc_other",
+            "name": "x",
+            "status": null
+          },
+          {
+            "type": "web_search_call",
+            "id": "ws_1",
+            "action": {
+              "query": "café"
+            },
+            "data": ""
+          },
+          {
+            "type": "",
+            "data": "opaque"
+          }
+        ]
+      },
+      "message_hash": "f2ed610e84e4c70c6ad70f2ee69a6b3a"
+    },
+    {
+      "name": "assistant anthropic thinking",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Check the order first: it ships at −20 °C.",
+        "tool_calls": [
+          {
+            "id": "toolu_1",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123}"
+          }
+        ],
+        "provider_state": [
+          {
+            "type": "redacted_thinking",
+            "data": "opaque=="
+          },
+          {
+            "type": "thinking",
+            "thinking": "Check the order first: it ships at −20 °C.",
+            "signature": "sig=="
+          }
+        ]
+      },
+      "message_hash": "50a6a6cc369005c1d250cddc0e16ee9d"
+    },
+    {
+      "name": "assistant anthropic thinking another signature",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Check the order first: it ships at −20 °C.",
+        "tool_calls": [
+          {
+            "id": "toolu_1",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123}"
+          }
+        ],
+        "provider_state": [
+          {
+            "type": "redacted_thinking",
+            "data": "opaque=="
+          },
+          {
+            "type": "thinking",
+            "thinking": "Check the order first: it ships at −20 °C.",
+            "signature": "other-sig=="
+          }
+        ]
+      },
+      "message_hash": "da5848a8dfe8fcf8b0bd9aa57da5e9cf"
+    },
+    {
+      "name": "tool",
+      "message": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": "{\"status\": \"shipped\"}"
+      },
+      "message_hash": "14dfacc55cb33355b0ce70c6cd0d4de9"
+    },
+    {
+      "name": "tool named",
+      "message": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "name": "get_order",
+        "content": "{\"status\": \"shipped\"}"
+      },
+      "message_hash": "14dfacc55cb33355b0ce70c6cd0d4de9"
+    },
+    {
+      "name": "tool parts",
+      "message": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"status\": \"shipped\"}"
+          }
+        ]
+      },
+      "message_hash": "a77a132ebba17205a9dba6df443544aa"
+    }
+  ],
+  "tools": [
+    {
+      "name": "none",
+      "tools": [],
+      "tools_hash": "7ebb3c7c2a87b1a2f8a7ed729ecb040d"
+    },
+    {
+      "name": "one",
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "order_id": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "order_id"
+            ]
+          }
+        }
+      ],
+      "tools_hash": "84da08ec003abf6b201818df266dd6a2"
+    },
+    {
+      "name": "defaults",
+      "tools": [
+        {
+          "name": "ping"
+        }
+      ],
+      "tools_hash": "2271561e89f039dda4bf559ad2e59832"
+    },
+    {
+      "name": "nulls and extras",
+      "tools": [
+        {
+          "name": "search",
+          "namespace": null,
+          "strict": null,
+          "description": "Recherche — 🔎",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string",
+                "default": null
+              },
+              "limit": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1e-07
+              }
+            },
+            "additionalProperties": false
+          },
+          "cache_control": {
+            "type": "ephemeral",
+            "ttl": null
+          },
+          "dropped_extra": null
+        },
+        {
+          "type": "custom",
+          "name": "apply_patch",
+          "namespace": "fs",
+          "strict": false,
+          "format": {
+            "type": "grammar"
+          }
+        }
+      ],
+      "tools_hash": "9f6446670859cf5ea429dda1563c4b4c"
+    }
+  ]
+}

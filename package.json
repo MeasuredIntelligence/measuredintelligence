@@ -1,0 +1,27 @@
+{
+  "name": "measuredintelligence-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "tsc -b",
+    "test": "vitest run",
+    "format": "dprint fmt",
+    "format:check": "dprint check",
+    "build:sdk": "bun run --cwd packages/sdk build"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "4.2.1",
+    "@types/bun": "1.3.12",
+    "@types/node": "26.6.4",
+    "dprint": "0.61.1",
+    "effect": "4.2.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.4"
+  }
+}

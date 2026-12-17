@@ -1,0 +1,1135 @@
+{
+  "traces": [
+    {
+      "version": 1,
+      "id": "explicit:org_9f2c:sess_7f3a",
+      "verifiers": {
+        "version": "0.0.1.dev1",
+        "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+      },
+      "task": {
+        "type": "ReplayTask",
+        "data": {
+          "idx": null,
+          "id": null,
+          "name": null,
+          "description": null,
+          "prompt": null,
+          "system_prompt": "You are a support agent.",
+          "image": null,
+          "workdir": null,
+          "agent_user": null,
+          "skills": [],
+          "network_allow": [
+            "*"
+          ],
+          "network_block": [],
+          "artifacts": [],
+          "artifact_max_bytes": 33554432,
+          "timeout": {
+            "setup": null,
+            "agent": null,
+            "finalize": null,
+            "scoring": null
+          },
+          "resources": {
+            "cpu": null,
+            "memory": null,
+            "gpu": null,
+            "disk": null
+          },
+          "key": "fc0af2d2bf621605933baa4f9e168c63",
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Where's order 123? Here's the receipt."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "https://example.com/receipt.png"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": "Look the order up first.",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "name": "get_order",
+                  "arguments": "{\"order_id\": 123}"
+                }
+              ],
+              "provider_state": [
+                {
+                  "type": "reasoning",
+                  "id": "rs_1",
+                  "encrypted_content": "gAAAA=="
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "name": "get_order",
+              "content": "{\"status\": \"shipped\", \"eta\": \"Fri\"}"
+            },
+            {
+              "role": "assistant",
+              "content": "It shipped, arriving Friday."
+            },
+            {
+              "role": "user",
+              "content": "Can I change the address?"
+            },
+            {
+              "role": "assistant",
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "name": "update_address",
+                  "arguments": "{\"order_id\": 123, \"zip\": \"94107\"}"
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            {
+              "type": "function",
+              "name": "update_address",
+              "description": "Change an order's address.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "group": "explicit:org_9f2c:sess_7f3a",
+          "workload": "wl_01",
+          "source_prompt_version": "5f1c8e0a2b7d4c9e8f3a6b1d0c2e4f7a"
+        },
+        "key": "fc0af2d2bf621605933baa4f9e168c63",
+        "hash": "7af9a16b571c6c8975dff1bb2dc9a1186b86166d3437bd3ad7654e7b28aa97fa"
+      },
+      "agent": {
+        "config": {
+          "harness": null,
+          "runtime": {
+            "allow": [
+              "*"
+            ],
+            "block": [],
+            "type": "prime",
+            "image": "python:3.11-slim",
+            "workdir": null,
+            "region": null,
+            "labels": [],
+            "cpu": 1.0,
+            "memory": 2.0,
+            "gpu": null,
+            "disk": 5.0,
+            "checkpoint": null,
+            "idle_timeout": 3600.0,
+            "creates_per_min": null
+          },
+          "model": "anthropic/claude-sonnet-4.5",
+          "client": null,
+          "sampling": {
+            "temperature": 0.2,
+            "top_p": null,
+            "reasoning_effort": null,
+            "max_tokens": null,
+            "extra_body": {
+              "provider": {
+                "order": [
+                  "anthropic"
+                ]
+              }
+            }
+          },
+          "max_turns": null,
+          "max_input_tokens": null,
+          "max_output_tokens": null,
+          "max_total_tokens": null,
+          "timeout": {
+            "setup": null,
+            "rollout": null,
+            "finalize": null,
+            "scoring": null
+          },
+          "retries": {
+            "max_retries": 0,
+            "rules": []
+          },
+          "network_notice": true
+        },
+        "runtime": null,
+        "name": "agent",
+        "trainable": true
+      },
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "namespace": null,
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "order_id": {
+                "type": "integer"
+              }
+            }
+          },
+          "strict": null
+        },
+        {
+          "type": "function",
+          "name": "update_address",
+          "namespace": null,
+          "description": "Change an order's address.",
+          "parameters": {
+            "type": "object"
+          },
+          "strict": null
+        }
+      ],
+      "nodes": [
+        {
+          "parent": null,
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "namespace": null,
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "strict": null
+            },
+            {
+              "type": "function",
+              "name": "update_address",
+              "namespace": null,
+              "description": "Change an order's address.",
+              "parameters": {
+                "type": "object"
+              },
+              "strict": null
+            }
+          ],
+          "semantic_parents": [],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false,
+          "timestamp": 1760000000.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 0,
+          "semantic_parents": [],
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Where's order 123? Here's the receipt."
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "https://example.com/receipt.png"
+                }
+              }
+            ]
+          },
+          "sampled": false,
+          "timestamp": 1760000001.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 1,
+          "semantic_parents": [],
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "reasoning_content": "Look the order up first.",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "name": "get_order",
+                "namespace": null,
+                "arguments": "{\"order_id\": 123}"
+              }
+            ],
+            "provider_state": [
+              {
+                "type": "reasoning",
+                "id": "rs_1",
+                "encrypted_content": "gAAAA=="
+              }
+            ]
+          },
+          "sampled": true,
+          "timestamp": 1760000002.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 2,
+          "semantic_parents": [],
+          "message": {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\", \"eta\": \"Fri\"}",
+            "name": "get_order"
+          },
+          "sampled": false,
+          "timestamp": 1760000003.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 3,
+          "semantic_parents": [],
+          "message": {
+            "role": "assistant",
+            "content": "It shipped, arriving Friday.",
+            "reasoning_content": null,
+            "tool_calls": null,
+            "provider_state": null
+          },
+          "sampled": true,
+          "timestamp": 1760000004.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 3,
+          "semantic_parents": [
+            {
+              "node": 4,
+              "type": "continuation"
+            }
+          ],
+          "message": {
+            "role": "assistant",
+            "content": "It's on its way and should arrive Friday.",
+            "reasoning_content": null,
+            "tool_calls": null,
+            "provider_state": null
+          },
+          "sampled": true,
+          "timestamp": 1760000005.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 4,
+          "semantic_parents": [],
+          "message": {
+            "role": "user",
+            "content": "Can I change the address?"
+          },
+          "sampled": false,
+          "timestamp": 1760000006.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 6,
+          "semantic_parents": [],
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "reasoning_content": null,
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "name": "update_address",
+                "namespace": null,
+                "arguments": "{\"order_id\": 123, \"zip\": \"94107\"}"
+              }
+            ],
+            "provider_state": null
+          },
+          "sampled": true,
+          "timestamp": 1760000007.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        }
+      ],
+      "calls": [
+        {
+          "node": 2,
+          "model": "anthropic/claude-sonnet-4.5",
+          "sampling": {
+            "temperature": 0.2,
+            "top_p": null,
+            "reasoning_effort": null,
+            "max_tokens": null
+          },
+          "endpoint": "/chat/completions",
+          "finish_reason": "tool_calls",
+          "usage": {
+            "prompt_tokens": 100,
+            "completion_tokens": 10,
+            "cached_input_tokens": 50,
+            "reasoning_tokens": null,
+            "cost": 0.0012
+          },
+          "time": {
+            "start": 1760000001.0,
+            "end": 1760000001.75
+          },
+          "error": null,
+          "policy": null,
+          "acp": null
+        },
+        {
+          "node": 4,
+          "model": "anthropic/claude-sonnet-4.5",
+          "sampling": {
+            "temperature": 0.2,
+            "top_p": null,
+            "reasoning_effort": null,
+            "max_tokens": null
+          },
+          "endpoint": "/chat/completions",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 200,
+            "completion_tokens": 20,
+            "cached_input_tokens": 50,
+            "reasoning_tokens": null,
+            "cost": 0.0012
+          },
+          "time": {
+            "start": 1760000002.0,
+            "end": 1760000002.75
+          },
+          "error": null,
+          "policy": null,
+          "acp": null
+        },
+        {
+          "node": 5,
+          "model": "anthropic/claude-sonnet-4.5",
+          "sampling": {
+            "temperature": 0.2,
+            "top_p": null,
+            "reasoning_effort": null,
+            "max_tokens": null
+          },
+          "endpoint": "/chat/completions",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 300,
+            "completion_tokens": 30,
+            "cached_input_tokens": 50,
+            "reasoning_tokens": null,
+            "cost": 0.0012
+          },
+          "time": {
+            "start": 1760000003.0,
+            "end": 1760000003.75
+          },
+          "error": null,
+          "policy": null,
+          "acp": null
+        },
+        {
+          "node": 7,
+          "model": "anthropic/claude-sonnet-4.5",
+          "sampling": {
+            "temperature": 0.2,
+            "top_p": null,
+            "reasoning_effort": null,
+            "max_tokens": null
+          },
+          "endpoint": "/chat/completions",
+          "finish_reason": "tool_calls",
+          "usage": {
+            "prompt_tokens": 400,
+            "completion_tokens": 40,
+            "cached_input_tokens": 50,
+            "reasoning_tokens": null,
+            "cost": 0.0012
+          },
+          "time": {
+            "start": 1760000004.0,
+            "end": 1760000004.75
+          },
+          "error": null,
+          "policy": null,
+          "acp": null
+        },
+        {
+          "node": null,
+          "model": "anthropic/claude-sonnet-4.5",
+          "sampling": null,
+          "endpoint": "/chat/completions",
+          "finish_reason": null,
+          "usage": null,
+          "time": {
+            "start": 1760000005.0,
+            "end": 1760000005.25
+          },
+          "error": {
+            "type": "ProviderError",
+            "message": "upstream overloaded",
+            "status_code": 529,
+            "traceback": null
+          },
+          "policy": {
+            "code": "max_tokens_clamped",
+            "paths": [
+              "max_tokens"
+            ]
+          },
+          "acp": {
+            "request_id": "req-5"
+          }
+        }
+      ],
+      "mm_token_type_id_map": {
+        "151655": 1
+      },
+      "request_rewrites": [
+        {
+          "handler": "clamp_max_tokens"
+        }
+      ],
+      "response_rewrites": [],
+      "rewards": {
+        "same_call": {
+          "score": 1.0,
+          "weight": 1.0
+        },
+        "equivalent": {
+          "score": 0.0,
+          "weight": 0.5
+        },
+        "skipped": null
+      },
+      "metrics": {
+        "match": 1.0,
+        "latency_ms": 812.5,
+        "unscored": null
+      },
+      "info": {
+        "ambral": {
+          "kind": "production",
+          "workload": "support-triage",
+          "workloadId": "wl_01",
+          "modelId": "anthropic/claude-sonnet-4.5",
+          "requestedModel": "ambral/auto",
+          "sourcePromptVersion": "5f1c8e0a2b7d4c9e8f3a6b1d0c2e4f7a",
+          "session": {
+            "source": "explicit",
+            "id": "sess_7f3a",
+            "via": "x-session-id"
+          }
+        },
+        "judge_calls": [
+          {
+            "name": "equivalent",
+            "request": {
+              "messages": []
+            },
+            "response": {
+              "verdict": "no"
+            }
+          }
+        ]
+      },
+      "root_reply": null,
+      "extra_usage": [
+        {
+          "prompt_tokens": 300,
+          "completion_tokens": 20,
+          "cached_input_tokens": null,
+          "reasoning_tokens": 12,
+          "cost": null
+        }
+      ],
+      "is_completed": true,
+      "ok": true,
+      "stop_condition": "agent_completed",
+      "is_timeout": false,
+      "errors": [],
+      "timing": {
+        "start": 1760000000.0,
+        "boot": {
+          "start": 0.0,
+          "end": 0.0
+        },
+        "setup": {
+          "start": 1760000000.0,
+          "end": 1760000000.5
+        },
+        "agent": {
+          "start": 1760000000.5,
+          "end": 1760000009.5,
+          "model": {
+            "duration": 7.25
+          },
+          "harness": {
+            "duration": 1.75
+          }
+        },
+        "finalize": {
+          "start": 0.0,
+          "end": 0.0
+        },
+        "scoring": {
+          "start": 1760000009.5,
+          "end": 1760000010.0
+        }
+      },
+      "num_input_tokens": 610,
+      "num_output_tokens": 110,
+      "num_total_tokens": 710
+    },
+    {
+      "version": 1,
+      "id": "attempt_0",
+      "verifiers": {
+        "version": "0.0.1.dev1",
+        "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+      },
+      "task": {
+        "type": "ReplayTask",
+        "data": {
+          "idx": 0,
+          "id": null,
+          "name": "order-status",
+          "description": null,
+          "prompt": [
+            {
+              "role": "user",
+              "content": "Where's order 123?"
+            }
+          ],
+          "system_prompt": "You are a support agent.",
+          "image": null,
+          "workdir": null,
+          "agent_user": null,
+          "skills": [],
+          "network_allow": [
+            "*"
+          ],
+          "network_block": [],
+          "artifacts": [],
+          "artifact_max_bytes": 33554432,
+          "timeout": {
+            "setup": null,
+            "agent": null,
+            "finalize": null,
+            "scoring": null
+          },
+          "resources": {
+            "cpu": null,
+            "memory": null,
+            "gpu": null,
+            "disk": null
+          },
+          "answer": {
+            "role": "assistant",
+            "content": "It shipped, arriving Friday."
+          }
+        },
+        "key": "path-91c2",
+        "hash": "f83cfd50a68ec023c26e5ba82ec4bd48ad1ace42e3f367a64b0b2842a3a28d29"
+      },
+      "agent": {
+        "config": {
+          "harness": null,
+          "runtime": {
+            "allow": [
+              "*"
+            ],
+            "block": [],
+            "type": "prime",
+            "image": "python:3.11-slim",
+            "workdir": null,
+            "region": null,
+            "labels": [],
+            "cpu": 1.0,
+            "memory": 2.0,
+            "gpu": null,
+            "disk": 5.0,
+            "checkpoint": null,
+            "idle_timeout": 3600.0,
+            "creates_per_min": null
+          },
+          "model": "anthropic/claude-haiku-4.5",
+          "client": null,
+          "sampling": {
+            "temperature": 0.0,
+            "top_p": null,
+            "reasoning_effort": null,
+            "max_tokens": 512
+          },
+          "max_turns": 1,
+          "max_input_tokens": null,
+          "max_output_tokens": null,
+          "max_total_tokens": null,
+          "timeout": {
+            "setup": null,
+            "rollout": null,
+            "finalize": null,
+            "scoring": null
+          },
+          "retries": {
+            "max_retries": 0,
+            "rules": []
+          },
+          "network_notice": true
+        },
+        "runtime": null,
+        "name": "solver",
+        "trainable": false
+      },
+      "tools": [],
+      "nodes": [
+        {
+          "parent": null,
+          "semantic_parents": [],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false,
+          "timestamp": 1760000100.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 0,
+          "semantic_parents": [],
+          "message": {
+            "role": "user",
+            "content": "Where's order 123?"
+          },
+          "sampled": false,
+          "timestamp": 1760000101.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 1,
+          "semantic_parents": [],
+          "message": {
+            "role": "assistant",
+            "content": "It shipped and arrives Friday.",
+            "reasoning_content": null,
+            "tool_calls": null,
+            "provider_state": null
+          },
+          "sampled": true,
+          "timestamp": 1760000102.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        }
+      ],
+      "calls": [
+        {
+          "node": 2,
+          "model": "anthropic/claude-haiku-4.5",
+          "sampling": null,
+          "endpoint": null,
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 100,
+            "completion_tokens": 10,
+            "cached_input_tokens": 50,
+            "reasoning_tokens": null,
+            "cost": 0.0012
+          },
+          "time": {
+            "start": 0.0,
+            "end": 0.0
+          },
+          "error": null,
+          "policy": null,
+          "acp": null
+        }
+      ],
+      "mm_token_type_id_map": {},
+      "request_rewrites": [],
+      "response_rewrites": [],
+      "rewards": {
+        "equivalent": {
+          "score": 1.0,
+          "weight": 1.0
+        }
+      },
+      "metrics": {
+        "match": 0.0
+      },
+      "info": {
+        "ambral": {
+          "kind": "attempt",
+          "workload": "support-triage",
+          "modelId": "anthropic/claude-haiku-4.5",
+          "requestedModel": "anthropic/claude-haiku-4.5",
+          "sourcePromptVersion": "5f1c8e0a2b7d4c9e8f3a6b1d0c2e4f7a",
+          "runId": "00000043-0000-4000-8000-000000000000"
+        }
+      },
+      "root_reply": null,
+      "extra_usage": [],
+      "is_completed": true,
+      "ok": true,
+      "stop_condition": "agent_completed",
+      "is_timeout": false,
+      "errors": [],
+      "timing": {
+        "start": 1760000100.0,
+        "boot": {
+          "start": 0.0,
+          "end": 0.0
+        },
+        "setup": {
+          "start": 1760000100.0,
+          "end": 1760000100.5
+        },
+        "agent": {
+          "start": 1760000100.5,
+          "end": 1760000109.5,
+          "model": {
+            "duration": 7.25
+          },
+          "harness": {
+            "duration": 1.75
+          }
+        },
+        "finalize": {
+          "start": 0.0,
+          "end": 0.0
+        },
+        "scoring": {
+          "start": 1760000109.5,
+          "end": 1760000110.0
+        }
+      },
+      "num_input_tokens": 150,
+      "num_output_tokens": 10,
+      "num_total_tokens": 160
+    },
+    {
+      "version": 1,
+      "id": "attempt_1",
+      "verifiers": {
+        "version": "0.0.1.dev1",
+        "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+      },
+      "task": {
+        "type": "ReplayTask",
+        "data": {
+          "idx": 0,
+          "id": null,
+          "name": "order-status",
+          "description": null,
+          "prompt": [
+            {
+              "role": "user",
+              "content": "Where's order 123?"
+            }
+          ],
+          "system_prompt": "You are a support agent.",
+          "image": null,
+          "workdir": null,
+          "agent_user": null,
+          "skills": [],
+          "network_allow": [
+            "*"
+          ],
+          "network_block": [],
+          "artifacts": [],
+          "artifact_max_bytes": 33554432,
+          "timeout": {
+            "setup": null,
+            "agent": null,
+            "finalize": null,
+            "scoring": null
+          },
+          "resources": {
+            "cpu": null,
+            "memory": null,
+            "gpu": null,
+            "disk": null
+          },
+          "answer": {
+            "role": "assistant",
+            "content": "It shipped, arriving Friday."
+          }
+        },
+        "key": "path-91c2",
+        "hash": "f83cfd50a68ec023c26e5ba82ec4bd48ad1ace42e3f367a64b0b2842a3a28d29"
+      },
+      "agent": {
+        "config": {
+          "harness": null,
+          "runtime": {
+            "allow": [
+              "*"
+            ],
+            "block": [],
+            "type": "prime",
+            "image": "python:3.11-slim",
+            "workdir": null,
+            "region": null,
+            "labels": [],
+            "cpu": 1.0,
+            "memory": 2.0,
+            "gpu": null,
+            "disk": 5.0,
+            "checkpoint": null,
+            "idle_timeout": 3600.0,
+            "creates_per_min": null
+          },
+          "model": "openai/gpt-5-mini",
+          "client": null,
+          "sampling": {
+            "temperature": 0.0,
+            "top_p": null,
+            "reasoning_effort": null,
+            "max_tokens": 512
+          },
+          "max_turns": 1,
+          "max_input_tokens": null,
+          "max_output_tokens": null,
+          "max_total_tokens": null,
+          "timeout": {
+            "setup": null,
+            "rollout": null,
+            "finalize": null,
+            "scoring": null
+          },
+          "retries": {
+            "max_retries": 0,
+            "rules": []
+          },
+          "network_notice": true
+        },
+        "runtime": null,
+        "name": "solver",
+        "trainable": false
+      },
+      "tools": [],
+      "nodes": [
+        {
+          "parent": null,
+          "semantic_parents": [],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false,
+          "timestamp": 1760000120.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        },
+        {
+          "parent": 0,
+          "semantic_parents": [],
+          "message": {
+            "role": "user",
+            "content": "Where's order 123?"
+          },
+          "sampled": false,
+          "timestamp": 1760000121.0,
+          "token_ids": [],
+          "mask": [],
+          "is_content": [],
+          "logprobs": [],
+          "advantages": null,
+          "reference_logprobs": null,
+          "trainer_logprobs": null,
+          "entropies": null,
+          "loss_weights": null
+        }
+      ],
+      "calls": [],
+      "mm_token_type_id_map": {},
+      "request_rewrites": [],
+      "response_rewrites": [],
+      "rewards": {
+        "equivalent": null
+      },
+      "metrics": {},
+      "info": {
+        "ambral": {
+          "kind": "attempt",
+          "workload": "support-triage",
+          "modelId": "openai/gpt-5-mini",
+          "requestedModel": "openai/gpt-5-mini",
+          "sourcePromptVersion": "5f1c8e0a2b7d4c9e8f3a6b1d0c2e4f7a",
+          "runId": "00000043-0000-4000-8000-000000000000"
+        }
+      },
+      "root_reply": null,
+      "extra_usage": [],
+      "is_completed": false,
+      "ok": false,
+      "stop_condition": "model_error",
+      "is_timeout": false,
+      "errors": [
+        {
+          "type": "ProviderError",
+          "message": "rate limited",
+          "status_code": 429,
+          "traceback": null
+        }
+      ],
+      "timing": {
+        "start": 1760000120.0,
+        "boot": {
+          "start": 0.0,
+          "end": 0.0
+        },
+        "setup": {
+          "start": 1760000120.0,
+          "end": 1760000120.5
+        },
+        "agent": {
+          "start": 1760000120.5,
+          "end": 1760000129.5,
+          "model": {
+            "duration": 7.25
+          },
+          "harness": {
+            "duration": 1.75
+          }
+        },
+        "finalize": {
+          "start": 0.0,
+          "end": 0.0
+        },
+        "scoring": {
+          "start": 1760000129.5,
+          "end": 1760000130.0
+        }
+      },
+      "num_input_tokens": 0,
+      "num_output_tokens": 0,
+      "num_total_tokens": 0
+    }
+  ]
+}

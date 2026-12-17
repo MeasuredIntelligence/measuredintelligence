@@ -1,0 +1,1309 @@
+{
+  "streams": [
+    {
+      "name": "text with OpenRouter's keepalive and usage chunk",
+      "events": [
+        ": OPENROUTER PROCESSING\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"Hel\"}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"lo\"}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"\"}, \"finish_reason\": \"stop\"}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 9, \"completion_tokens\": 2, \"total_tokens\": 11, \"cost\": 3.5e-05}}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "response": {
+        "id": "gen-1760000000-abc",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "content": "Hello"
+        },
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 9,
+          "completion_tokens": 2,
+          "cost": 3.5e-05
+        }
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Hello"
+      }
+    },
+    {
+      "name": "parallel tool calls streamed in pieces, with cached and reasoning usage",
+      "events": [
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": null, \"tool_calls\": [{\"index\": 0, \"id\": \"call_a\", \"type\": \"function\", \"function\": {\"name\": \"get_order\", \"arguments\": \"\"}}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": \"{\\\"order_\"}}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 1, \"id\": \"call_b\", \"type\": \"function\", \"function\": {\"name\": \"get_customer\", \"namespace\": \"crm\", \"arguments\": \"{\\\"email\\\":\"}}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": \"id\\\": 123}\"}}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 1, \"function\": {\"arguments\": \" \\\"a@example.com\\\"}\"}}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"tool_calls\"}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"\"}, \"finish_reason\": \"tool_calls\"}], \"usage\": {\"prompt_tokens\": 1200, \"completion_tokens\": 80, \"total_tokens\": 1280, \"prompt_tokens_details\": {\"cached_tokens\": 1024, \"audio_tokens\": 0}, \"completion_tokens_details\": {\"reasoning_tokens\": 48}, \"cost\": 0.00123, \"is_byok\": false}}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "response": {
+        "id": "gen-1760000000-abc",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "call_a",
+              "type": "function",
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123}"
+            },
+            {
+              "id": "call_b",
+              "type": "function",
+              "name": "get_customer",
+              "namespace": "crm",
+              "arguments": "{\"email\": \"a@example.com\"}"
+            }
+          ]
+        },
+        "finish_reason": "tool_calls",
+        "usage": {
+          "prompt_tokens": 176,
+          "completion_tokens": 80,
+          "cached_input_tokens": 1024,
+          "reasoning_tokens": 48,
+          "cost": 0.00123
+        }
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_a",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123}"
+            }
+          },
+          {
+            "id": "call_b",
+            "type": "function",
+            "function": {
+              "name": "get_customer",
+              "namespace": "crm",
+              "arguments": "{\"email\": \"a@example.com\"}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "reasoning, with reasoning details that continue each other",
+      "events": [
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"\", \"reasoning\": \"Think\", \"reasoning_details\": [{\"type\": \"reasoning.text\", \"text\": \"Think\", \"format\": \"anthropic-claude-v1\", \"index\": 0}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"\", \"reasoning\": \"ing.\", \"reasoning_details\": [{\"type\": \"reasoning.text\", \"text\": \"ing.\", \"format\": \"anthropic-claude-v1\", \"index\": 0, \"signature\": \"sig==\"}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"reasoning_details\": [{\"type\": \"reasoning.encrypted\", \"data\": \"enc==\", \"index\": 1}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"Done.\"}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 9, \"completion_tokens\": 2, \"total_tokens\": 11, \"cost\": 3.5e-05}}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "response": {
+        "id": "gen-1760000000-abc",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "content": "Done.",
+          "reasoning_content": "Thinking.",
+          "provider_state": [
+            {
+              "type": "reasoning.text",
+              "text": "Thinking.",
+              "format": "anthropic-claude-v1",
+              "index": 0,
+              "signature": "sig=="
+            },
+            {
+              "type": "reasoning.encrypted",
+              "data": "enc==",
+              "index": 1
+            }
+          ]
+        },
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 9,
+          "completion_tokens": 2,
+          "cost": 3.5e-05
+        }
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Done.",
+        "reasoning_details": [
+          {
+            "type": "reasoning.text",
+            "text": "Thinking.",
+            "format": "anthropic-claude-v1",
+            "index": 0,
+            "signature": "sig=="
+          },
+          {
+            "type": "reasoning.encrypted",
+            "data": "enc==",
+            "index": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "cut short: no finish reason and no usage",
+      "events": [
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"Once upon\"}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" a time\"}, \"finish_reason\": null}]}\n\n"
+      ],
+      "response": {
+        "id": "gen-1760000000-abc",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "content": "Once upon a time"
+        },
+        "finish_reason": "stop"
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Once upon a time"
+      }
+    },
+    {
+      "name": "OpenAI's shape: usage null until a final chunk with no choices; a second choice is ignored",
+      "events": [
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": \"A\"}, \"finish_reason\": null}, {\"index\": 1, \"delta\": {\"role\": \"assistant\", \"content\": \"B\"}, \"finish_reason\": null}], \"usage\": null}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"!\"}, \"finish_reason\": \"length\"}, {\"index\": 1, \"delta\": {\"content\": \"?\"}, \"finish_reason\": \"stop\"}], \"usage\": null}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [], \"usage\": {\"prompt_tokens\": 5, \"completion_tokens\": 2, \"total_tokens\": 7}}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "response": {
+        "id": "gen-1760000000-abc",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "content": "A!"
+        },
+        "finish_reason": "length",
+        "usage": {
+          "prompt_tokens": 5,
+          "completion_tokens": 2
+        }
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "A!"
+      }
+    },
+    {
+      "name": "a custom tool call",
+      "events": [
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"tool_calls\": [{\"index\": 0, \"id\": \"call_c\", \"type\": \"custom\", \"custom\": {\"name\": \"apply_patch\", \"input\": \"*** Begin\"}}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {\"tool_calls\": [{\"index\": 0, \"custom\": {\"input\": \" Patch\"}}]}, \"finish_reason\": null}]}\n\n",
+        "data: {\"id\": \"gen-1760000000-abc\", \"object\": \"chat.completion.chunk\", \"created\": 1760000000, \"model\": \"openai/gpt-4o\", \"provider\": \"OpenAI\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"tool_calls\"}], \"usage\": {\"prompt_tokens\": 9, \"completion_tokens\": 2, \"total_tokens\": 11, \"cost\": 3.5e-05}}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "response": {
+        "id": "gen-1760000000-abc",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "call_c",
+              "type": "custom",
+              "name": "apply_patch",
+              "arguments": "*** Begin Patch"
+            }
+          ]
+        },
+        "finish_reason": "tool_calls",
+        "usage": {
+          "prompt_tokens": 9,
+          "completion_tokens": 2,
+          "cost": 3.5e-05
+        }
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_c",
+            "type": "custom",
+            "custom": {
+              "name": "apply_patch",
+              "input": "*** Begin Patch"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "completions": [
+    {
+      "name": "text",
+      "completion": {
+        "id": "gen-1760000000-xyz",
+        "object": "chat.completion",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "provider": "OpenAI",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Hello",
+              "refusal": null
+            },
+            "finish_reason": "stop",
+            "native_finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 9,
+          "completion_tokens": 2,
+          "total_tokens": 11,
+          "cost": 3.5e-05
+        }
+      },
+      "response": {
+        "id": "gen-1760000000-xyz",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "content": "Hello"
+        },
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 9,
+          "completion_tokens": 2,
+          "cost": 3.5e-05
+        }
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Hello"
+      }
+    },
+    {
+      "name": "tool calls with reasoning",
+      "completion": {
+        "id": "gen-1760000000-xyz",
+        "object": "chat.completion",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "provider": "OpenAI",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning": "Look it up.",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.text",
+                  "text": "Look it up.",
+                  "index": 0
+                }
+              ],
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_order",
+                    "arguments": "{\"order_id\": 123}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls",
+            "native_finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1200,
+          "completion_tokens": 80,
+          "total_tokens": 1280,
+          "prompt_tokens_details": {
+            "cached_tokens": 1024,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 48
+          },
+          "cost": 0.00123,
+          "is_byok": false
+        }
+      },
+      "response": {
+        "id": "gen-1760000000-xyz",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "reasoning_content": "Look it up.",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123}"
+            }
+          ],
+          "provider_state": [
+            {
+              "type": "reasoning.text",
+              "text": "Look it up.",
+              "index": 0
+            }
+          ]
+        },
+        "finish_reason": "tool_calls",
+        "usage": {
+          "prompt_tokens": 176,
+          "completion_tokens": 80,
+          "cached_input_tokens": 1024,
+          "reasoning_tokens": 48,
+          "cost": 0.00123
+        }
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_details": [
+          {
+            "type": "reasoning.text",
+            "text": "Look it up.",
+            "index": 0
+          }
+        ],
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a finish reason verifiers doesn't keep, and no usage",
+      "completion": {
+        "id": "gen-1760000000-xyz",
+        "object": "chat.completion",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "provider": "OpenAI",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "I can't help with that."
+            },
+            "finish_reason": "content_filter",
+            "native_finish_reason": "content_filter"
+          }
+        ],
+        "usage": null
+      },
+      "response": {
+        "id": "gen-1760000000-xyz",
+        "created": 1760000000,
+        "model": "openai/gpt-4o",
+        "message": {
+          "role": "assistant",
+          "content": "I can't help with that."
+        },
+        "finish_reason": null
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "I can't help with that."
+      }
+    }
+  ],
+  "messages": [
+    {
+      "name": "system",
+      "message": {
+        "role": "system",
+        "content": "You are a support agent."
+      },
+      "wire": {
+        "role": "system",
+        "content": "You are a support agent."
+      }
+    },
+    {
+      "name": "system parts",
+      "message": {
+        "role": "system",
+        "content": [
+          {
+            "type": "text",
+            "text": "You are a support agent."
+          }
+        ]
+      },
+      "wire": {
+        "role": "system",
+        "content": [
+          {
+            "type": "text",
+            "text": "You are a support agent."
+          }
+        ]
+      }
+    },
+    {
+      "name": "user",
+      "message": {
+        "role": "user",
+        "content": "Where's order 123?"
+      },
+      "wire": {
+        "role": "user",
+        "content": "Where's order 123?"
+      }
+    },
+    {
+      "name": "user empty",
+      "message": {
+        "role": "user",
+        "content": ""
+      },
+      "wire": {
+        "role": "user",
+        "content": ""
+      }
+    },
+    {
+      "name": "user empty parts",
+      "message": {
+        "role": "user",
+        "content": []
+      },
+      "wire": {
+        "role": "user",
+        "content": []
+      }
+    },
+    {
+      "name": "user unicode",
+      "message": {
+        "role": "user",
+        "content": "Ou est ma commande ? 🚚 — ключ «123»"
+      },
+      "wire": {
+        "role": "user",
+        "content": "Ou est ma commande ? 🚚 — ключ «123»"
+      }
+    },
+    {
+      "name": "user parts",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "What is in this picture?"
+          },
+          {
+            "type": "image_url",
+            "image_url": {
+              "url": "https://example.com/a.png"
+            }
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ]
+      },
+      "wire": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "What is in this picture?"
+          },
+          {
+            "type": "image_url",
+            "image_url": {
+              "url": "https://example.com/a.png"
+            }
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant text",
+      "message": {
+        "role": "assistant",
+        "content": "It shipped, arriving Friday."
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "It shipped, arriving Friday."
+      }
+    },
+    {
+      "name": "assistant content empty",
+      "message": {
+        "role": "assistant",
+        "content": ""
+      },
+      "wire": {
+        "role": "assistant",
+        "content": ""
+      }
+    },
+    {
+      "name": "assistant content null",
+      "message": {
+        "role": "assistant",
+        "content": null
+      },
+      "wire": {
+        "role": "assistant",
+        "content": ""
+      }
+    },
+    {
+      "name": "assistant content absent",
+      "message": {
+        "role": "assistant"
+      },
+      "wire": {
+        "role": "assistant",
+        "content": ""
+      }
+    },
+    {
+      "name": "assistant reasoning",
+      "message": {
+        "role": "assistant",
+        "content": "Done.",
+        "reasoning_content": "The user wants an update."
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Done.",
+        "reasoning_content": "The user wants an update."
+      }
+    },
+    {
+      "name": "assistant reasoning empty",
+      "message": {
+        "role": "assistant",
+        "content": "Done.",
+        "reasoning_content": ""
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Done.",
+        "reasoning_content": ""
+      }
+    },
+    {
+      "name": "assistant tool call",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "type": "function",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123, \"fields\": [\"status\", \"eta\"]}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123, \"fields\": [\"status\", \"eta\"]}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call reordered arguments",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_order",
+            "arguments": "{ \"fields\" : [ \"status\", \"eta\" ],\n  \"order_id\": 123 }"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{ \"fields\" : [ \"status\", \"eta\" ],\n  \"order_id\": 123 }"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant parallel tool calls",
+      "message": {
+        "role": "assistant",
+        "content": "Looking both up.",
+        "tool_calls": [
+          {
+            "id": "call_a",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 1}"
+          },
+          {
+            "id": "call_b",
+            "name": "get_customer",
+            "namespace": "crm",
+            "arguments": "{\"email\": \"a@example.com\"}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Looking both up.",
+        "tool_calls": [
+          {
+            "id": "call_a",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{\"order_id\": 1}"
+            }
+          },
+          {
+            "id": "call_b",
+            "type": "function",
+            "function": {
+              "name": "get_customer",
+              "namespace": "crm",
+              "arguments": "{\"email\": \"a@example.com\"}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call numbers",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_n",
+            "name": "set",
+            "arguments": "{\"int\": 10, \"float\": 1.0, \"neg\": -0, \"negf\": -0.0, \"small\": 1e-7, \"big\": 12345678901234567890123, \"bigf\": 1e16, \"fixed\": 1e15, \"tiny\": 0.0001, \"exp\": 2.5E+3, \"inf\": 1e400, \"nan\": NaN, \"ninf\": -Infinity, \"pi\": 3.141592653589793}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_n",
+            "type": "function",
+            "function": {
+              "name": "set",
+              "arguments": "{\"int\": 10, \"float\": 1.0, \"neg\": -0, \"negf\": -0.0, \"small\": 1e-7, \"big\": 12345678901234567890123, \"bigf\": 1e16, \"fixed\": 1e15, \"tiny\": 0.0001, \"exp\": 2.5E+3, \"inf\": 1e400, \"nan\": NaN, \"ninf\": -Infinity, \"pi\": 3.141592653589793}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call strings",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_s",
+            "name": "note",
+            "arguments": "{\"z\": \"last\", \"a\": \"caf\\u00e9 é 🔑 \\ud83d\\udd11\", \"\\u00e9\": 1, \"e\": 2, \"ctl\": \"tab\\tnl\\n\\u0001\\u007f\", \"slash\": \"a\\/b\", \"quote\": \"\\\"q\\\"\", \"nested\": {\"y\": [true, false, null, {\"b\": 1, \"a\": 2}]}, \"dup\": 1, \"dup\": 2}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_s",
+            "type": "function",
+            "function": {
+              "name": "note",
+              "arguments": "{\"z\": \"last\", \"a\": \"caf\\u00e9 é 🔑 \\ud83d\\udd11\", \"\\u00e9\": 1, \"e\": 2, \"ctl\": \"tab\\tnl\\n\\u0001\\u007f\", \"slash\": \"a\\/b\", \"quote\": \"\\\"q\\\"\", \"nested\": {\"y\": [true, false, null, {\"b\": 1, \"a\": 2}]}, \"dup\": 1, \"dup\": 2}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call astral keys",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_k",
+            "name": "keys",
+            "arguments": "{\"\\uffff\": 1, \"\\ud83d\\ude00\": 2, \"\\ue000\": 3, \"~\": 4}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_k",
+            "type": "function",
+            "function": {
+              "name": "keys",
+              "arguments": "{\"\\uffff\": 1, \"\\ud83d\\ude00\": 2, \"\\ue000\": 3, \"~\": 4}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call invalid json",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_x",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123,"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_x",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123,"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call trailing data",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_t",
+            "name": "f",
+            "arguments": "{\"a\": 1} {\"b\": 2}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_t",
+            "type": "function",
+            "function": {
+              "name": "f",
+              "arguments": "{\"a\": 1} {\"b\": 2}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call empty arguments",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_e",
+            "name": "ping",
+            "arguments": ""
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_e",
+            "type": "function",
+            "function": {
+              "name": "ping",
+              "arguments": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant tool call scalar arguments",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "a",
+            "arguments": " \"just a string\" "
+          },
+          {
+            "id": "call_2",
+            "name": "b",
+            "arguments": "[1, 2.50, [], {}]"
+          },
+          {
+            "id": "call_3",
+            "name": "c",
+            "arguments": "01"
+          },
+          {
+            "id": "call_4",
+            "name": "d",
+            "arguments": "1."
+          },
+          {
+            "id": "call_5",
+            "name": "e",
+            "arguments": "\"raw \u0001 control\""
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "type": "function",
+            "function": {
+              "name": "a",
+              "arguments": " \"just a string\" "
+            }
+          },
+          {
+            "id": "call_2",
+            "type": "function",
+            "function": {
+              "name": "b",
+              "arguments": "[1, 2.50, [], {}]"
+            }
+          },
+          {
+            "id": "call_3",
+            "type": "function",
+            "function": {
+              "name": "c",
+              "arguments": "01"
+            }
+          },
+          {
+            "id": "call_4",
+            "type": "function",
+            "function": {
+              "name": "d",
+              "arguments": "1."
+            }
+          },
+          {
+            "id": "call_5",
+            "type": "function",
+            "function": {
+              "name": "e",
+              "arguments": "\"raw \u0001 control\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant custom tool call",
+      "message": {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "id": "call_c",
+            "type": "custom",
+            "name": "apply_patch",
+            "arguments": "{\"b\": 1, \"a\": 2}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_c",
+            "type": "custom",
+            "custom": {
+              "name": "apply_patch",
+              "input": "{\"b\": 1, \"a\": 2}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant provider state",
+      "message": {
+        "role": "assistant",
+        "content": "Answer.",
+        "tool_calls": [
+          {
+            "id": "fc_1",
+            "name": "get_order",
+            "arguments": "{}"
+          }
+        ],
+        "provider_state": [
+          {
+            "type": "reasoning",
+            "id": "rs_1",
+            "encrypted_content": "enc==",
+            "summary": []
+          },
+          {
+            "type": "reasoning",
+            "id": "rs_2",
+            "summary": [
+              {
+                "type": "summary_text",
+                "text": "x"
+              }
+            ]
+          },
+          {
+            "type": "message",
+            "role": "assistant",
+            "phase": "final",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Answer."
+              },
+              {
+                "type": "refusal",
+                "refusal": "no"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Answer."
+              }
+            ]
+          },
+          {
+            "type": "function_call",
+            "call_id": "fc_1",
+            "signature": "sig"
+          },
+          {
+            "type": "function_call",
+            "call_id": "fc_other",
+            "name": "x",
+            "status": null
+          },
+          {
+            "type": "web_search_call",
+            "id": "ws_1",
+            "action": {
+              "query": "café"
+            },
+            "data": ""
+          },
+          {
+            "type": "",
+            "data": "opaque"
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": "Answer.",
+        "reasoning_details": [
+          {
+            "type": "reasoning",
+            "id": "rs_1",
+            "encrypted_content": "enc==",
+            "summary": []
+          },
+          {
+            "type": "reasoning",
+            "id": "rs_2",
+            "summary": [
+              {
+                "type": "summary_text",
+                "text": "x"
+              }
+            ]
+          },
+          {
+            "type": "message",
+            "role": "assistant",
+            "phase": "final",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Answer."
+              },
+              {
+                "type": "refusal",
+                "refusal": "no"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Answer."
+              }
+            ]
+          },
+          {
+            "type": "function_call",
+            "call_id": "fc_1",
+            "signature": "sig"
+          },
+          {
+            "type": "function_call",
+            "call_id": "fc_other",
+            "name": "x",
+            "status": null
+          },
+          {
+            "type": "web_search_call",
+            "id": "ws_1",
+            "action": {
+              "query": "café"
+            },
+            "data": ""
+          },
+          {
+            "type": "",
+            "data": "opaque"
+          }
+        ],
+        "tool_calls": [
+          {
+            "id": "fc_1",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant anthropic thinking",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Check the order first: it ships at −20 °C.",
+        "tool_calls": [
+          {
+            "id": "toolu_1",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123}"
+          }
+        ],
+        "provider_state": [
+          {
+            "type": "redacted_thinking",
+            "data": "opaque=="
+          },
+          {
+            "type": "thinking",
+            "thinking": "Check the order first: it ships at −20 °C.",
+            "signature": "sig=="
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_details": [
+          {
+            "type": "redacted_thinking",
+            "data": "opaque=="
+          },
+          {
+            "type": "thinking",
+            "thinking": "Check the order first: it ships at −20 °C.",
+            "signature": "sig=="
+          }
+        ],
+        "tool_calls": [
+          {
+            "id": "toolu_1",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant anthropic thinking another signature",
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "Check the order first: it ships at −20 °C.",
+        "tool_calls": [
+          {
+            "id": "toolu_1",
+            "name": "get_order",
+            "arguments": "{\"order_id\": 123}"
+          }
+        ],
+        "provider_state": [
+          {
+            "type": "redacted_thinking",
+            "data": "opaque=="
+          },
+          {
+            "type": "thinking",
+            "thinking": "Check the order first: it ships at −20 °C.",
+            "signature": "other-sig=="
+          }
+        ]
+      },
+      "wire": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_details": [
+          {
+            "type": "redacted_thinking",
+            "data": "opaque=="
+          },
+          {
+            "type": "thinking",
+            "thinking": "Check the order first: it ships at −20 °C.",
+            "signature": "other-sig=="
+          }
+        ],
+        "tool_calls": [
+          {
+            "id": "toolu_1",
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "arguments": "{\"order_id\": 123}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "tool",
+      "message": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": "{\"status\": \"shipped\"}"
+      },
+      "wire": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": "{\"status\": \"shipped\"}"
+      }
+    },
+    {
+      "name": "tool named",
+      "message": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "name": "get_order",
+        "content": "{\"status\": \"shipped\"}"
+      },
+      "wire": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": "{\"status\": \"shipped\"}",
+        "name": "get_order"
+      }
+    },
+    {
+      "name": "tool parts",
+      "message": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"status\": \"shipped\"}"
+          }
+        ]
+      },
+      "wire": {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"status\": \"shipped\"}"
+          }
+        ]
+      }
+    }
+  ]
+}

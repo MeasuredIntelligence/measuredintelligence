@@ -1,0 +1,110 @@
+[
+  {
+    "case": "a test that passed, scored by its body",
+    "attempt": {
+      "state": "pass",
+      "errors": [],
+      "seen": 0,
+      "meta": {},
+      "scores": { "solved": { "score": 1, "reason": "Escalated as the policy requires." } }
+    },
+    "result": {
+      "passed": true,
+      "rewards": { "solved": { "score": 1 } },
+      "reasons": { "solved": "Escalated as the policy requires." },
+      "errors": []
+    }
+  },
+  {
+    "case": "a test that failed an assertion",
+    "attempt": {
+      "state": "fail",
+      "errors": [{ "name": "AssertionError", "message": "expected 'refunded' to be 'escalated'" }],
+      "seen": 0,
+      "meta": {},
+      "scores": {}
+    },
+    "result": {
+      "passed": false,
+      "rewards": {},
+      "reasons": {},
+      "errors": [{ "type": "AssertionError", "message": "expected 'refunded' to be 'escalated'" }]
+    }
+  },
+  {
+    "case": "the third try of a retried test, which passed: the two errors are the earlier tries'",
+    "attempt": {
+      "state": "pass",
+      "errors": [{ "name": "Error", "message": "try 1 failed" }, { "name": "Error", "message": "try 2 failed" }],
+      "seen": 2,
+      "meta": {},
+      "scores": {}
+    },
+    "result": { "passed": true, "rewards": {}, "reasons": {}, "errors": [] }
+  },
+  {
+    "case": "the second try of a retried test, which failed again: only its own error",
+    "attempt": {
+      "state": "fail",
+      "errors": [{ "name": "Error", "message": "try 1 failed" }, { "message": "try 2 failed" }],
+      "seen": 1,
+      "meta": {},
+      "scores": {}
+    },
+    "result": {
+      "passed": false,
+      "rewards": {},
+      "reasons": {},
+      "errors": [{ "type": "Error", "message": "try 2 failed" }]
+    }
+  },
+  {
+    "case": "vitest-evals' judges in task.meta.eval, one unscored, and the body's score of the same name replacing one",
+    "attempt": {
+      "state": "fail",
+      "errors": [{ "name": "AssertionError", "message": "Score 0.4 is below the threshold 0.6" }],
+      "seen": 0,
+      "meta": {
+        "eval": {
+          "scores": [
+            {
+              "name": "FactualityJudge",
+              "score": 0.4,
+              "metadata": { "rationale": "Refunded past the limit.", "output": "B" }
+            },
+            { "name": "ToolCallJudge", "score": null },
+            { "name": "solved", "score": 1, "metadata": { "rationale": "The judge's" } }
+          ],
+          "avgScore": 0.7,
+          "output": { "status": "refunded" },
+          "toolCalls": [{ "name": "refund", "arguments": { "invoice": "inv_123" } }],
+          "thresholdFailed": true
+        },
+        "harness": { "name": "pi-ai", "run": { "session": { "messages": [] } } }
+      },
+      "scores": { "solved": { "score": 0 } }
+    },
+    "result": {
+      "passed": false,
+      "rewards": { "FactualityJudge": { "score": 0.4 }, "ToolCallJudge": null, "solved": { "score": 0 } },
+      "reasons": { "FactualityJudge": "Refunded past the limit.", "solved": "The judge's" },
+      "errors": [{ "type": "AssertionError", "message": "Score 0.4 is below the threshold 0.6" }]
+    }
+  },
+  {
+    "case": "task.meta.eval in a shape that isn't vitest-evals': the body's scores alone",
+    "attempt": {
+      "state": "pass",
+      "errors": [],
+      "seen": 0,
+      "meta": { "eval": { "score": 0.9 } },
+      "scores": { "solved": { "score": 0.5 } }
+    },
+    "result": { "passed": true, "rewards": { "solved": { "score": 0.5 } }, "reasons": {}, "errors": [] }
+  },
+  {
+    "case": "a skipped test: nothing to report",
+    "attempt": { "state": "skip", "errors": [], "seen": 0, "meta": {}, "scores": {} },
+    "result": null
+  }
+]

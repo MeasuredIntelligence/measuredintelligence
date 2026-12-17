@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "name": "each placeholder",
+      "template": "Question: {question}\nAnswer: {answer}",
+      "fields": {
+        "question": "q",
+        "answer": "a"
+      },
+      "messages": "Question: q\nAnswer: a"
+    },
+    {
+      "name": "a placeholder twice",
+      "template": "{answer}, then {answer} again",
+      "fields": {
+        "answer": "a"
+      },
+      "messages": "a, then a again"
+    },
+    {
+      "name": "literal braces",
+      "template": "Reply as {\"verdict\": \"yes\"} about {answer}; {} and {{answer}} too",
+      "fields": {
+        "answer": "a"
+      },
+      "messages": "Reply as {\"verdict\": \"yes\"} about a; {} and {a} too"
+    },
+    {
+      "name": "an unknown placeholder",
+      "template": "{question} and {unknown}",
+      "fields": {
+        "question": "q"
+      },
+      "messages": "q and {unknown}"
+    },
+    {
+      "name": "a value naming another placeholder",
+      "template": "{question} / {answer}",
+      "fields": {
+        "question": "{answer}",
+        "answer": "a"
+      },
+      "messages": "{answer} / a"
+    },
+    {
+      "name": "a value with replacement syntax",
+      "template": "{answer}",
+      "fields": {
+        "answer": "\\1 $1 $& \\g<0>"
+      },
+      "messages": "\\1 $1 $& \\g<0>"
+    },
+    {
+      "name": "a field name with regex-special characters",
+      "template": "{a.b} but not {aXb}",
+      "fields": {
+        "a.b": "dotted"
+      },
+      "messages": "dotted but not {aXb}"
+    },
+    {
+      "name": "multiline values",
+      "template": "<context>\n{context}\n</context>",
+      "fields": {
+        "context": "user: one\n\nassistant: two"
+      },
+      "messages": "<context>\nuser: one\n\nassistant: two\n</context>"
+    },
+    {
+      "name": "no fields",
+      "template": "{question}",
+      "fields": {},
+      "messages": "{question}"
+    }
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "messages": [
+    {
+      "name": "text",
+      "message": {
+        "id": "msg_01dummy",
+        "type": "message",
+        "role": "assistant",
+        "container": null,
+        "content": [
+          {
+            "type": "text",
+            "text": "Hello!",
+            "citations": []
+          }
+        ],
+        "model": "anthropic/claude-sonnet-5.5",
+        "stop_reason": "end_turn",
+        "stop_details": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 13,
+          "cache_creation_input_tokens": null,
+          "cache_read_input_tokens": null
+        },
+        "provider": "Anthropic"
+      },
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "content": "Hello!"
+        },
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 12,
+          "completion_tokens": 13
+        }
+      }
+    },
+    {
+      "name": "thinking, then a tool use, with cache writes and reads",
+      "message": {
+        "id": "msg_01dummy",
+        "type": "message",
+        "role": "assistant",
+        "container": null,
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "Check the weather first.",
+            "signature": "c2lnbmF0dXJl"
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01dummy",
+            "caller": {
+              "type": "direct"
+            },
+            "name": "get_weather",
+            "input": {
+              "units": "celsius",
+              "city": "Paris"
+            }
+          }
+        ],
+        "model": "anthropic/claude-sonnet-5.5",
+        "stop_reason": "tool_use",
+        "stop_details": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 147,
+          "output_tokens": 69,
+          "output_tokens_details": {
+            "thinking_tokens": 18
+          },
+          "cache_creation_input_tokens": 6307,
+          "cache_read_input_tokens": 120,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 6307,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "service_tier": "standard",
+          "cost": 0.0167515
+        },
+        "provider": "Anthropic"
+      },
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "reasoning_content": "Check the weather first.",
+          "tool_calls": [
+            {
+              "id": "toolu_01dummy",
+              "type": "function",
+              "name": "get_weather",
+              "arguments": "{\"units\": \"celsius\", \"city\": \"Paris\"}"
+            }
+          ],
+          "provider_state": [
+            {
+              "signature": "c2lnbmF0dXJl",
+              "thinking": "Check the weather first.",
+              "type": "thinking"
+            }
+          ]
+        },
+        "finish_reason": "tool_calls",
+        "usage": {
+          "prompt_tokens": 6454,
+          "completion_tokens": 69,
+          "cached_input_tokens": 120,
+          "reasoning_tokens": 18,
+          "cost": 0.0167515
+        }
+      }
+    },
+    {
+      "name": "redacted thinking after thinking, text in two blocks",
+      "message": {
+        "id": "msg_01dummy",
+        "type": "message",
+        "role": "assistant",
+        "container": null,
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "Plan.",
+            "signature": "c2ln"
+          },
+          {
+            "type": "redacted_thinking",
+            "data": "ZW5jcnlwdGVk"
+          },
+          {
+            "type": "text",
+            "text": "Sunny, ",
+            "citations": null
+          },
+          {
+            "type": "text",
+            "text": "21°C."
+          }
+        ],
+        "model": "anthropic/claude-sonnet-5.5",
+        "stop_reason": "max_tokens",
+        "stop_details": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 13,
+          "cache_creation_input_tokens": null,
+          "cache_read_input_tokens": null
+        },
+        "provider": "Anthropic"
+      },
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "content": "Sunny, 21°C.",
+          "reasoning_content": "Plan.",
+          "provider_state": [
+            {
+              "data": "ZW5jcnlwdGVk",
+              "type": "redacted_thinking"
+            },
+            {
+              "signature": "c2ln",
+              "thinking": "Plan.",
+              "type": "thinking"
+            }
+          ]
+        },
+        "finish_reason": "length",
+        "usage": {
+          "prompt_tokens": 12,
+          "completion_tokens": 13
+        }
+      }
+    },
+    {
+      "name": "a stop reason verifiers doesn't keep, a namespaced tool use, and empty input",
+      "message": {
+        "id": "msg_01dummy",
+        "type": "message",
+        "role": "assistant",
+        "container": null,
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_02dummy",
+            "name": "search",
+            "toolset_name": "docs",
+            "input": {}
+          }
+        ],
+        "model": "anthropic/claude-sonnet-5.5",
+        "stop_reason": "refusal",
+        "stop_details": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 3,
+          "output_tokens": 0
+        },
+        "provider": "Anthropic"
+      },
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "toolu_02dummy",
+              "type": "function",
+              "name": "search",
+              "namespace": "docs",
+              "arguments": "{}"
+            }
+          ]
+        },
+        "usage": {
+          "prompt_tokens": 3,
+          "completion_tokens": 0
+        },
+        "finish_reason": null
+      }
+    }
+  ],
+  "streams": [
+    {
+      "name": "thinking, then a tool use streamed in pieces, its usage completed by the delta",
+      "events": [
+        "event: message_start\ndata: {\"type\": \"message_start\", \"message\": {\"id\": \"msg_01dummy\", \"type\": \"message\", \"role\": \"assistant\", \"container\": null, \"content\": [], \"model\": \"anthropic/claude-sonnet-5.5\", \"stop_reason\": null, \"stop_details\": null, \"stop_sequence\": null, \"usage\": {\"input_tokens\": 147, \"output_tokens\": 10, \"output_tokens_details\": null, \"cache_creation_input_tokens\": 6307, \"cache_read_input_tokens\": 120, \"cache_creation\": {\"ephemeral_5m_input_tokens\": 6307, \"ephemeral_1h_input_tokens\": 0}, \"service_tier\": \"standard\", \"cost\": null}, \"provider\": \"Anthropic\"}}\n\n",
+        "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 0, \"content_block\": {\"type\": \"thinking\", \"thinking\": \"\", \"signature\": \"\"}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"thinking_delta\", \"thinking\": \"Check the \"}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"thinking_delta\", \"thinking\": \"weather first.\"}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"signature_delta\", \"signature\": \"c2lnbmF0dXJl\"}}\n\n",
+        "event: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 0}\n\n",
+        "event: ping\ndata: {\"type\": \"ping\"}\n\n",
+        "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 1, \"content_block\": {\"type\": \"tool_use\", \"id\": \"toolu_01dummy\", \"caller\": {\"type\": \"direct\"}, \"name\": \"get_weather\", \"input\": {}}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 1, \"delta\": {\"type\": \"input_json_delta\", \"partial_json\": \"{\\\"units\\\": \\\"celsius\\\", \"}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 1, \"delta\": {\"type\": \"input_json_delta\", \"partial_json\": \"\\\"city\\\": \\\"Paris\\\"}\"}}\n\n",
+        "event: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 1}\n\n",
+        "event: message_delta\ndata: {\"type\": \"message_delta\", \"delta\": {\"container\": null, \"stop_details\": null, \"stop_reason\": \"tool_use\", \"stop_sequence\": null}, \"usage\": {\"input_tokens\": 147, \"output_tokens\": 69, \"output_tokens_details\": {\"thinking_tokens\": 18}, \"cache_creation_input_tokens\": 6307, \"cache_read_input_tokens\": 120, \"cache_creation\": {\"ephemeral_5m_input_tokens\": 6307, \"ephemeral_1h_input_tokens\": 0}, \"service_tier\": \"standard\", \"cost\": 0.0167515, \"is_byok\": false, \"cost_details\": {\"upstream_inference_cost\": 0.0167515}}, \"context_management\": null}\n\n",
+        "event: message_stop\ndata: {\"type\": \"message_stop\"}\n\n"
+      ],
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "reasoning_content": "Check the weather first.",
+          "tool_calls": [
+            {
+              "id": "toolu_01dummy",
+              "type": "function",
+              "name": "get_weather",
+              "arguments": "{\"units\": \"celsius\", \"city\": \"Paris\"}"
+            }
+          ],
+          "provider_state": [
+            {
+              "signature": "c2lnbmF0dXJl",
+              "thinking": "Check the weather first.",
+              "type": "thinking"
+            }
+          ]
+        },
+        "finish_reason": "tool_calls",
+        "usage": {
+          "prompt_tokens": 6454,
+          "completion_tokens": 69,
+          "cached_input_tokens": 120,
+          "reasoning_tokens": 18,
+          "cost": 0.0167515
+        }
+      }
+    },
+    {
+      "name": "redacted thinking, then text in two blocks, a delta that reports only its output",
+      "events": [
+        "event: message_start\ndata: {\"type\": \"message_start\", \"message\": {\"id\": \"msg_01dummy\", \"type\": \"message\", \"role\": \"assistant\", \"container\": null, \"content\": [], \"model\": \"anthropic/claude-sonnet-5.5\", \"stop_reason\": null, \"stop_details\": null, \"stop_sequence\": null, \"usage\": {\"input_tokens\": 12, \"output_tokens\": 1}, \"provider\": \"Anthropic\"}}\n\n",
+        "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 0, \"content_block\": {\"type\": \"redacted_thinking\", \"data\": \"ZW5jcnlwdGVk\"}}\n\n",
+        "event: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 0}\n\n",
+        "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 1, \"content_block\": {\"type\": \"text\", \"text\": \"\"}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 1, \"delta\": {\"type\": \"text_delta\", \"text\": \"Sunny, \"}}\n\n",
+        "event: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 1}\n\n",
+        "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 2, \"content_block\": {\"type\": \"text\", \"text\": \"\", \"citations\": null}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 2, \"delta\": {\"type\": \"text_delta\", \"text\": \"21\"}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 2, \"delta\": {\"type\": \"text_delta\", \"text\": \"°C.\"}}\n\n",
+        "event: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 2}\n\n",
+        "event: message_delta\ndata: {\"type\": \"message_delta\", \"delta\": {\"container\": null, \"stop_details\": null, \"stop_reason\": \"end_turn\", \"stop_sequence\": null}, \"usage\": {\"output_tokens\": 13}, \"context_management\": null}\n\n",
+        "event: message_stop\ndata: {\"type\": \"message_stop\"}\n\n"
+      ],
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "content": "Sunny, 21°C.",
+          "provider_state": [
+            {
+              "data": "ZW5jcnlwdGVk",
+              "type": "redacted_thinking"
+            }
+          ]
+        },
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 12,
+          "completion_tokens": 13
+        }
+      }
+    },
+    {
+      "name": "a tool use whose input streamed nothing, and a stop reason verifiers doesn't keep",
+      "events": [
+        "event: message_start\ndata: {\"type\": \"message_start\", \"message\": {\"id\": \"msg_01dummy\", \"type\": \"message\", \"role\": \"assistant\", \"container\": null, \"content\": [], \"model\": \"anthropic/claude-sonnet-5.5\", \"stop_reason\": null, \"stop_details\": null, \"stop_sequence\": null, \"usage\": {\"input_tokens\": 3, \"output_tokens\": 1}, \"provider\": \"Anthropic\"}}\n\n",
+        "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 0, \"content_block\": {\"type\": \"tool_use\", \"id\": \"toolu_02dummy\", \"name\": \"search\", \"toolset_name\": \"docs\", \"input\": {}}}\n\n",
+        "event: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 0}\n\n",
+        "event: message_delta\ndata: {\"type\": \"message_delta\", \"delta\": {\"container\": null, \"stop_details\": null, \"stop_reason\": \"refusal\", \"stop_sequence\": null}, \"usage\": {\"input_tokens\": 3, \"output_tokens\": 0}, \"context_management\": null}\n\n",
+        "event: message_stop\ndata: {\"type\": \"message_stop\"}\n\n"
+      ],
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "toolu_02dummy",
+              "type": "function",
+              "name": "search",
+              "namespace": "docs",
+              "arguments": "{}"
+            }
+          ]
+        },
+        "usage": {
+          "prompt_tokens": 3,
+          "completion_tokens": 0
+        },
+        "finish_reason": null
+      }
+    },
+    {
+      "name": "cut short: text, and no delta",
+      "events": [
+        "event: message_start\ndata: {\"type\": \"message_start\", \"message\": {\"id\": \"msg_01dummy\", \"type\": \"message\", \"role\": \"assistant\", \"container\": null, \"content\": [], \"model\": \"anthropic/claude-sonnet-5.5\", \"stop_reason\": null, \"stop_details\": null, \"stop_sequence\": null, \"usage\": {\"input_tokens\": 5, \"output_tokens\": 1}, \"provider\": \"Anthropic\"}}\n\n",
+        "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 0, \"content_block\": {\"type\": \"text\", \"text\": \"\"}}\n\n",
+        "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"text_delta\", \"text\": \"Once upon\"}}\n\n"
+      ],
+      "response": {
+        "id": "msg_01dummy",
+        "created": 0,
+        "model": "anthropic/claude-sonnet-5.5",
+        "message": {
+          "role": "assistant",
+          "content": "Once upon"
+        },
+        "usage": {
+          "prompt_tokens": 5,
+          "completion_tokens": 1
+        },
+        "finish_reason": null
+      }
+    }
+  ]
+}

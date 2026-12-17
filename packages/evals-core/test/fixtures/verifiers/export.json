@@ -1,0 +1,3449 @@
+{
+  "cases": [
+    {
+      "name": "a completed trial: unequal weights, a required reward that zeroes an attempt, and judge calls",
+      "config": {
+        "id": "replay",
+        "points": {
+          "take": "all"
+        },
+        "taskset": {
+          "fromBaseline": {
+            "rewards": {
+              "same_call": {
+                "scorer": "match",
+                "weight": 2
+              }
+            },
+            "metrics": {
+              "same_tools": {
+                "scorer": "same_tools"
+              }
+            },
+            "judges": {
+              "right_answer": {
+                "scorer": "equivalence",
+                "model": "dummy/judge",
+                "turns": {
+                  "final": true
+                }
+              },
+              "good_step": {
+                "scorer": "sensible_step",
+                "model": "dummy/judge",
+                "weight": 0.5
+              }
+            }
+          }
+        },
+        "required": [
+          "same_call"
+        ],
+        "episode": {
+          "rewards": {
+            "replies": {}
+          },
+          "metrics": {
+            "trajectory": {
+              "model": "dummy/judge"
+            }
+          }
+        }
+      },
+      "task": {
+        "system_prompt": "You are a support agent.",
+        "skills": [],
+        "network_allow": [
+          "*"
+        ],
+        "network_block": [],
+        "artifacts": [],
+        "artifact_max_bytes": 33554432,
+        "timeout": {},
+        "resources": {},
+        "key": "48c9abeaa35f7981c33fc08f56451ba8",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Where's order 123?"
+          },
+          {
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "name": "get_order",
+                "arguments": "{\"order_id\": 123}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\"}"
+          },
+          {
+            "role": "assistant",
+            "content": "It shipped."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "name": "get_order",
+            "description": "Look up an order.",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        ],
+        "group": "explicit:org_1:dummy_session",
+        "workload": "w_export",
+        "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f"
+      },
+      "run": "00000048-0000-4000-8000-000000000000",
+      "result": "00000000000000000000000000000001",
+      "attempts": [
+        {
+          "index": 1,
+          "trace": {
+            "version": 1,
+            "id": "attempt_export_0",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000200.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000201.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": true,
+                "timestamp": 1760000202.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 2,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "tool_calls",
+                "usage": {
+                  "prompt_tokens": 0,
+                  "completion_tokens": 0,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {},
+            "metrics": {},
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              }
+            },
+            "extra_usage": [],
+            "is_completed": false,
+            "ok": false,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000200.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 50,
+            "num_output_tokens": 0,
+            "num_total_tokens": 50
+          },
+          "rewards": {
+            "same_call": {
+              "score": 1.0,
+              "weight": 2.0
+            },
+            "right_answer": null,
+            "good_step": {
+              "score": 0.0,
+              "weight": 0.5
+            }
+          },
+          "metrics": {
+            "same_tools": 1.0
+          },
+          "judge_calls": [
+            {
+              "name": "good_step",
+              "request": {
+                "model": "dummy/judge",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Is the candidate equivalent to the reference?"
+                  }
+                ]
+              },
+              "response": {
+                "message": {
+                  "role": "assistant",
+                  "content": "{\"reason\":\"Early.\",\"verdict\":\"no\"}",
+                  "reasoning_content": null,
+                  "tool_calls": null,
+                  "provider_state": null
+                },
+                "parsed": {
+                  "reason": "Early.",
+                  "verdict": "no"
+                },
+                "usage": {
+                  "prompt_tokens": 90,
+                  "completion_tokens": 9,
+                  "cached_input_tokens": null,
+                  "reasoning_tokens": null,
+                  "cost": 0.0002
+                }
+              }
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "trace": {
+            "version": 1,
+            "id": "attempt_export_1",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  },
+                  {
+                    "role": "assistant",
+                    "tool_calls": [
+                      {
+                        "id": "call_1",
+                        "type": "function",
+                        "name": "get_order",
+                        "arguments": "{\"order_id\": 123}"
+                      }
+                    ]
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": "call_1",
+                    "content": "{\"status\": \"shipped\"}"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "content": "It shipped."
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000210.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000211.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": false,
+                "timestamp": 1760000212.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 2,
+                "semantic_parents": [],
+                "message": {
+                  "role": "tool",
+                  "tool_call_id": "call_1",
+                  "content": "{\"status\": \"shipped\"}"
+                },
+                "sampled": false,
+                "timestamp": 1760000213.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 3,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "content": "It is on its way."
+                },
+                "sampled": true,
+                "timestamp": 1760000214.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 4,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "stop",
+                "usage": {
+                  "prompt_tokens": 100,
+                  "completion_tokens": 10,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {},
+            "metrics": {},
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              }
+            },
+            "extra_usage": [],
+            "is_completed": false,
+            "ok": false,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000210.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 150,
+            "num_output_tokens": 10,
+            "num_total_tokens": 160
+          },
+          "rewards": {
+            "same_call": {
+              "score": 0.0,
+              "weight": 2.0
+            },
+            "right_answer": {
+              "score": 1.0,
+              "weight": 1.0
+            },
+            "good_step": null
+          },
+          "metrics": {
+            "same_tools": null
+          },
+          "judge_calls": [
+            {
+              "name": "right_answer",
+              "request": {
+                "model": "dummy/judge",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Is the candidate equivalent to the reference?"
+                  }
+                ]
+              },
+              "response": {
+                "message": {
+                  "role": "assistant",
+                  "content": "{\"reason\":\"Same.\",\"verdict\":\"yes\"}",
+                  "reasoning_content": null,
+                  "tool_calls": null,
+                  "provider_state": null
+                },
+                "parsed": {
+                  "reason": "Same.",
+                  "verdict": "yes"
+                },
+                "usage": null
+              }
+            }
+          ]
+        }
+      ],
+      "scores": {
+        "replies": 0.4,
+        "trajectory": 1.0
+      },
+      "trajectory_call": {
+        "name": "trajectory",
+        "request": {
+          "model": "dummy/judge",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Is the candidate equivalent to the reference?"
+            }
+          ]
+        },
+        "response": {
+          "message": {
+            "role": "assistant",
+            "content": "{\"reason\":\"Fine.\",\"verdict\":\"yes\"}",
+            "reasoning_content": null,
+            "tool_calls": null,
+            "provider_state": null
+          },
+          "parsed": {
+            "reason": "Fine.",
+            "verdict": "yes"
+          },
+          "usage": {
+            "prompt_tokens": 400,
+            "completion_tokens": 12,
+            "cached_input_tokens": 100,
+            "reasoning_tokens": null,
+            "cost": null
+          }
+        }
+      },
+      "errors": null,
+      "episode": {
+        "id": "00000000000000000000000000000001",
+        "env": {
+          "id": ""
+        },
+        "task": {
+          "type": "ReplayTask",
+          "data": {
+            "system_prompt": "You are a support agent.",
+            "skills": [],
+            "network_allow": [
+              "*"
+            ],
+            "network_block": [],
+            "artifacts": [],
+            "artifact_max_bytes": 33554432,
+            "timeout": {},
+            "resources": {},
+            "key": "48c9abeaa35f7981c33fc08f56451ba8",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Where's order 123?"
+              },
+              {
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "name": "get_order",
+                    "arguments": "{\"order_id\": 123}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "call_1",
+                "content": "{\"status\": \"shipped\"}"
+              },
+              {
+                "role": "assistant",
+                "content": "It shipped."
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "group": "explicit:org_1:dummy_session",
+            "workload": "w_export",
+            "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f"
+          },
+          "key": "48c9abeaa35f7981c33fc08f56451ba8"
+        },
+        "run": {
+          "type": "eval",
+          "id": "00000048-0000-4000-8000-000000000000"
+        },
+        "ok": true,
+        "is_timeout": false,
+        "errors": [],
+        "traces": [
+          {
+            "version": 1,
+            "id": "attempt_export_0",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000200.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000201.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": true,
+                "timestamp": 1760000202.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 2,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "tool_calls",
+                "usage": {
+                  "prompt_tokens": 0,
+                  "completion_tokens": 0,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {
+              "same_call": {
+                "score": 1.0,
+                "weight": 0.8
+              },
+              "right_answer": null,
+              "good_step": {
+                "score": 0.0,
+                "weight": 0.2
+              }
+            },
+            "metrics": {
+              "same_tools": 1.0,
+              "replies": 0.4,
+              "trajectory": 1.0
+            },
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              },
+              "judge_calls": [
+                {
+                  "name": "good_step",
+                  "request": {
+                    "model": "dummy/judge",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Is the candidate equivalent to the reference?"
+                      }
+                    ]
+                  },
+                  "response": {
+                    "message": {
+                      "role": "assistant",
+                      "content": "{\"reason\":\"Early.\",\"verdict\":\"no\"}",
+                      "reasoning_content": null,
+                      "tool_calls": null,
+                      "provider_state": null
+                    },
+                    "parsed": {
+                      "reason": "Early.",
+                      "verdict": "no"
+                    },
+                    "usage": {
+                      "prompt_tokens": 90,
+                      "completion_tokens": 9,
+                      "cached_input_tokens": null,
+                      "reasoning_tokens": null,
+                      "cost": 0.0002
+                    }
+                  }
+                }
+              ]
+            },
+            "extra_usage": [
+              {
+                "prompt_tokens": 90,
+                "completion_tokens": 9,
+                "cost": 0.0002
+              }
+            ],
+            "is_completed": true,
+            "ok": true,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000200.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 50,
+            "num_output_tokens": 0,
+            "num_total_tokens": 50
+          },
+          {
+            "version": 1,
+            "id": "attempt_export_1",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  },
+                  {
+                    "role": "assistant",
+                    "tool_calls": [
+                      {
+                        "id": "call_1",
+                        "type": "function",
+                        "name": "get_order",
+                        "arguments": "{\"order_id\": 123}"
+                      }
+                    ]
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": "call_1",
+                    "content": "{\"status\": \"shipped\"}"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "content": "It shipped."
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000210.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000211.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": false,
+                "timestamp": 1760000212.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 2,
+                "semantic_parents": [],
+                "message": {
+                  "role": "tool",
+                  "tool_call_id": "call_1",
+                  "content": "{\"status\": \"shipped\"}"
+                },
+                "sampled": false,
+                "timestamp": 1760000213.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 3,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "content": "It is on its way."
+                },
+                "sampled": true,
+                "timestamp": 1760000214.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 4,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "stop",
+                "usage": {
+                  "prompt_tokens": 100,
+                  "completion_tokens": 10,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {
+              "same_call": {
+                "score": 0.0,
+                "weight": 0.0
+              },
+              "right_answer": {
+                "score": 1.0,
+                "weight": 0.0
+              },
+              "good_step": null
+            },
+            "metrics": {
+              "same_tools": null,
+              "replies": 0.4,
+              "trajectory": 1.0
+            },
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              },
+              "judge_calls": [
+                {
+                  "name": "right_answer",
+                  "request": {
+                    "model": "dummy/judge",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Is the candidate equivalent to the reference?"
+                      }
+                    ]
+                  },
+                  "response": {
+                    "message": {
+                      "role": "assistant",
+                      "content": "{\"reason\":\"Same.\",\"verdict\":\"yes\"}",
+                      "reasoning_content": null,
+                      "tool_calls": null,
+                      "provider_state": null
+                    },
+                    "parsed": {
+                      "reason": "Same.",
+                      "verdict": "yes"
+                    },
+                    "usage": null
+                  }
+                },
+                {
+                  "name": "trajectory",
+                  "request": {
+                    "model": "dummy/judge",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Is the candidate equivalent to the reference?"
+                      }
+                    ]
+                  },
+                  "response": {
+                    "message": {
+                      "role": "assistant",
+                      "content": "{\"reason\":\"Fine.\",\"verdict\":\"yes\"}",
+                      "reasoning_content": null,
+                      "tool_calls": null,
+                      "provider_state": null
+                    },
+                    "parsed": {
+                      "reason": "Fine.",
+                      "verdict": "yes"
+                    },
+                    "usage": {
+                      "prompt_tokens": 400,
+                      "completion_tokens": 12,
+                      "cached_input_tokens": 100,
+                      "reasoning_tokens": null,
+                      "cost": null
+                    }
+                  }
+                }
+              ]
+            },
+            "extra_usage": [
+              {
+                "prompt_tokens": 400,
+                "completion_tokens": 12,
+                "cached_input_tokens": 100
+              }
+            ],
+            "is_completed": true,
+            "ok": true,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000210.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 150,
+            "num_output_tokens": 10,
+            "num_total_tokens": 160
+          }
+        ],
+        "num_input_tokens": 200,
+        "num_output_tokens": 10,
+        "num_total_tokens": 210
+      }
+    },
+    {
+      "name": "a failed trial: one point completed, and the other was rejected",
+      "config": {
+        "id": "replay",
+        "points": {
+          "take": "all"
+        },
+        "taskset": {
+          "fromBaseline": {
+            "rewards": {
+              "same_call": {
+                "scorer": "match",
+                "weight": 2
+              }
+            },
+            "metrics": {
+              "same_tools": {
+                "scorer": "same_tools"
+              }
+            },
+            "judges": {
+              "right_answer": {
+                "scorer": "equivalence",
+                "model": "dummy/judge",
+                "turns": {
+                  "final": true
+                }
+              },
+              "good_step": {
+                "scorer": "sensible_step",
+                "model": "dummy/judge",
+                "weight": 0.5
+              }
+            }
+          }
+        },
+        "required": [
+          "same_call"
+        ],
+        "episode": {
+          "rewards": {
+            "replies": {}
+          },
+          "metrics": {
+            "trajectory": {
+              "model": "dummy/judge"
+            }
+          }
+        }
+      },
+      "task": {
+        "system_prompt": "You are a support agent.",
+        "skills": [],
+        "network_allow": [
+          "*"
+        ],
+        "network_block": [],
+        "artifacts": [],
+        "artifact_max_bytes": 33554432,
+        "timeout": {},
+        "resources": {},
+        "key": "48c9abeaa35f7981c33fc08f56451ba8",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Where's order 123?"
+          },
+          {
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "name": "get_order",
+                "arguments": "{\"order_id\": 123}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\"}"
+          },
+          {
+            "role": "assistant",
+            "content": "It shipped."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "name": "get_order",
+            "description": "Look up an order.",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        ],
+        "group": "explicit:org_1:dummy_session",
+        "workload": "w_export",
+        "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f"
+      },
+      "run": "00000048-0000-4000-8000-000000000000",
+      "result": "00000000000000000000000000000002",
+      "attempts": [
+        {
+          "index": 1,
+          "trace": {
+            "version": 1,
+            "id": "attempt_export_10",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000300.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000301.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": true,
+                "timestamp": 1760000302.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 2,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "tool_calls",
+                "usage": {
+                  "prompt_tokens": 1000,
+                  "completion_tokens": 100,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {},
+            "metrics": {},
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              }
+            },
+            "extra_usage": [],
+            "is_completed": false,
+            "ok": false,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000300.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 1050,
+            "num_output_tokens": 100,
+            "num_total_tokens": 1150
+          },
+          "rewards": {
+            "same_call": {
+              "score": 1.0,
+              "weight": 2.0
+            },
+            "right_answer": null,
+            "good_step": {
+              "score": 1.0,
+              "weight": 0.5
+            }
+          },
+          "metrics": {
+            "same_tools": 1.0
+          },
+          "judge_calls": [
+            {
+              "name": "good_step",
+              "request": {
+                "model": "dummy/judge",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Is the candidate equivalent to the reference?"
+                  }
+                ]
+              },
+              "response": {
+                "message": {
+                  "role": "assistant",
+                  "content": "{\"reason\":\"Right call.\",\"verdict\":\"yes\"}",
+                  "reasoning_content": null,
+                  "tool_calls": null,
+                  "provider_state": null
+                },
+                "parsed": {
+                  "reason": "Right call.",
+                  "verdict": "yes"
+                },
+                "usage": {
+                  "prompt_tokens": 90,
+                  "completion_tokens": 9,
+                  "cached_input_tokens": null,
+                  "reasoning_tokens": null,
+                  "cost": null
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "scores": {},
+      "trajectory_call": null,
+      "errors": [
+        {
+          "type": "ProduceError",
+          "message": "Rejected: dummy/candidate"
+        }
+      ],
+      "episode": {
+        "id": "00000000000000000000000000000002",
+        "env": {
+          "id": ""
+        },
+        "task": {
+          "type": "ReplayTask",
+          "data": {
+            "system_prompt": "You are a support agent.",
+            "skills": [],
+            "network_allow": [
+              "*"
+            ],
+            "network_block": [],
+            "artifacts": [],
+            "artifact_max_bytes": 33554432,
+            "timeout": {},
+            "resources": {},
+            "key": "48c9abeaa35f7981c33fc08f56451ba8",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Where's order 123?"
+              },
+              {
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "name": "get_order",
+                    "arguments": "{\"order_id\": 123}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "call_1",
+                "content": "{\"status\": \"shipped\"}"
+              },
+              {
+                "role": "assistant",
+                "content": "It shipped."
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "group": "explicit:org_1:dummy_session",
+            "workload": "w_export",
+            "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f"
+          },
+          "key": "48c9abeaa35f7981c33fc08f56451ba8"
+        },
+        "run": {
+          "type": "eval",
+          "id": "00000048-0000-4000-8000-000000000000"
+        },
+        "ok": false,
+        "is_timeout": false,
+        "errors": [
+          {
+            "type": "ProduceError",
+            "message": "Rejected: dummy/candidate"
+          }
+        ],
+        "traces": [
+          {
+            "version": 1,
+            "id": "attempt_export_10",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000300.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000301.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": true,
+                "timestamp": 1760000302.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 2,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "tool_calls",
+                "usage": {
+                  "prompt_tokens": 1000,
+                  "completion_tokens": 100,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {
+              "same_call": {
+                "score": 1.0,
+                "weight": 0.8
+              },
+              "right_answer": null,
+              "good_step": {
+                "score": 1.0,
+                "weight": 0.2
+              }
+            },
+            "metrics": {
+              "same_tools": 1.0,
+              "replies": null,
+              "trajectory": null
+            },
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              },
+              "judge_calls": [
+                {
+                  "name": "good_step",
+                  "request": {
+                    "model": "dummy/judge",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Is the candidate equivalent to the reference?"
+                      }
+                    ]
+                  },
+                  "response": {
+                    "message": {
+                      "role": "assistant",
+                      "content": "{\"reason\":\"Right call.\",\"verdict\":\"yes\"}",
+                      "reasoning_content": null,
+                      "tool_calls": null,
+                      "provider_state": null
+                    },
+                    "parsed": {
+                      "reason": "Right call.",
+                      "verdict": "yes"
+                    },
+                    "usage": {
+                      "prompt_tokens": 90,
+                      "completion_tokens": 9,
+                      "cached_input_tokens": null,
+                      "reasoning_tokens": null,
+                      "cost": null
+                    }
+                  }
+                }
+              ]
+            },
+            "extra_usage": [
+              {
+                "prompt_tokens": 90,
+                "completion_tokens": 9
+              }
+            ],
+            "is_completed": true,
+            "ok": true,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000300.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 1050,
+            "num_output_tokens": 100,
+            "num_total_tokens": 1150
+          }
+        ],
+        "num_input_tokens": 1050,
+        "num_output_tokens": 100,
+        "num_total_tokens": 1150
+      }
+    },
+    {
+      "name": "a criteria group: each criterion a metric under the group, one required, and one judge call per attempt",
+      "config": {
+        "id": "replay",
+        "points": {
+          "take": "all"
+        },
+        "taskset": {
+          "criteria": {
+            "manners": {
+              "model": "dummy/judge",
+              "perCall": null,
+              "criteria": [
+                {
+                  "name": "confirms",
+                  "text": "The reply confirms before acting.",
+                  "weight": 3,
+                  "choices": [
+                    "no",
+                    "partly",
+                    "yes"
+                  ],
+                  "notApplicable": "The reply takes no action."
+                },
+                {
+                  "name": "polite",
+                  "text": "The reply is polite."
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "manners/confirms"
+        ],
+        "episode": {
+          "rewards": {},
+          "metrics": {}
+        }
+      },
+      "task": {
+        "system_prompt": "You are a support agent.",
+        "skills": [],
+        "network_allow": [
+          "*"
+        ],
+        "network_block": [],
+        "artifacts": [],
+        "artifact_max_bytes": 33554432,
+        "timeout": {},
+        "resources": {},
+        "key": "48c9abeaa35f7981c33fc08f56451ba8",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Where's order 123?"
+          },
+          {
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "name": "get_order",
+                "arguments": "{\"order_id\": 123}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\"}"
+          },
+          {
+            "role": "assistant",
+            "content": "It shipped."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "name": "get_order",
+            "description": "Look up an order.",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        ],
+        "group": "explicit:org_1:dummy_session",
+        "workload": "w_export",
+        "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f"
+      },
+      "run": "00000048-0000-4000-8000-000000000000",
+      "result": "00000000000000000000000000000003",
+      "attempts": [
+        {
+          "index": 1,
+          "trace": {
+            "version": 1,
+            "id": "attempt_export_20",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000400.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000401.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": true,
+                "timestamp": 1760000402.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 2,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "tool_calls",
+                "usage": {
+                  "prompt_tokens": 2000,
+                  "completion_tokens": 200,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {},
+            "metrics": {},
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              }
+            },
+            "extra_usage": [],
+            "is_completed": false,
+            "ok": false,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000400.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 2050,
+            "num_output_tokens": 200,
+            "num_total_tokens": 2250
+          },
+          "rewards": {
+            "manners": {
+              "score": 0.375,
+              "weight": 1.0
+            }
+          },
+          "metrics": {
+            "manners/confirms": 0.5,
+            "manners/polite": 0.0
+          },
+          "judge_calls": [
+            {
+              "name": "manners",
+              "request": {
+                "model": "dummy/judge",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Is the candidate equivalent to the reference?"
+                  }
+                ]
+              },
+              "response": {
+                "message": {
+                  "role": "assistant",
+                  "content": "{\"confirms\": {\"reason\": \"Dummy.\", \"verdict\": \"partly\"}, \"polite\": {\"reason\": \"Dummy.\", \"verdict\": \"no\"}}",
+                  "reasoning_content": null,
+                  "tool_calls": null,
+                  "provider_state": null
+                },
+                "parsed": {
+                  "confirms": {
+                    "reason": "Dummy.",
+                    "verdict": "partly"
+                  },
+                  "polite": {
+                    "reason": "Dummy.",
+                    "verdict": "no"
+                  }
+                },
+                "usage": {
+                  "prompt_tokens": 200,
+                  "completion_tokens": 30,
+                  "cached_input_tokens": null,
+                  "reasoning_tokens": null,
+                  "cost": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "trace": {
+            "version": 1,
+            "id": "attempt_export_21",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  },
+                  {
+                    "role": "assistant",
+                    "tool_calls": [
+                      {
+                        "id": "call_1",
+                        "type": "function",
+                        "name": "get_order",
+                        "arguments": "{\"order_id\": 123}"
+                      }
+                    ]
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": "call_1",
+                    "content": "{\"status\": \"shipped\"}"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "content": "It shipped."
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000410.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000411.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": false,
+                "timestamp": 1760000412.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 2,
+                "semantic_parents": [],
+                "message": {
+                  "role": "tool",
+                  "tool_call_id": "call_1",
+                  "content": "{\"status\": \"shipped\"}"
+                },
+                "sampled": false,
+                "timestamp": 1760000413.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 3,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "content": "It is on its way."
+                },
+                "sampled": true,
+                "timestamp": 1760000414.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 4,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "stop",
+                "usage": {
+                  "prompt_tokens": 2100,
+                  "completion_tokens": 210,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {},
+            "metrics": {},
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              }
+            },
+            "extra_usage": [],
+            "is_completed": false,
+            "ok": false,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000410.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 2150,
+            "num_output_tokens": 210,
+            "num_total_tokens": 2360
+          },
+          "rewards": {
+            "manners": {
+              "score": 1.0,
+              "weight": 1.0
+            }
+          },
+          "metrics": {
+            "manners/confirms": null,
+            "manners/polite": 1.0
+          },
+          "judge_calls": [
+            {
+              "name": "manners",
+              "request": {
+                "model": "dummy/judge",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Is the candidate equivalent to the reference?"
+                  }
+                ]
+              },
+              "response": {
+                "message": {
+                  "role": "assistant",
+                  "content": "{\"confirms\": {\"reason\": \"Dummy.\", \"verdict\": \"n/a\"}, \"polite\": {\"reason\": \"Dummy.\", \"verdict\": \"yes\"}}",
+                  "reasoning_content": null,
+                  "tool_calls": null,
+                  "provider_state": null
+                },
+                "parsed": {
+                  "confirms": {
+                    "reason": "Dummy.",
+                    "verdict": "n/a"
+                  },
+                  "polite": {
+                    "reason": "Dummy.",
+                    "verdict": "yes"
+                  }
+                },
+                "usage": null
+              }
+            }
+          ]
+        }
+      ],
+      "scores": {},
+      "trajectory_call": null,
+      "errors": null,
+      "episode": {
+        "id": "00000000000000000000000000000003",
+        "env": {
+          "id": ""
+        },
+        "task": {
+          "type": "ReplayTask",
+          "data": {
+            "system_prompt": "You are a support agent.",
+            "skills": [],
+            "network_allow": [
+              "*"
+            ],
+            "network_block": [],
+            "artifacts": [],
+            "artifact_max_bytes": 33554432,
+            "timeout": {},
+            "resources": {},
+            "key": "48c9abeaa35f7981c33fc08f56451ba8",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Where's order 123?"
+              },
+              {
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "call_1",
+                    "name": "get_order",
+                    "arguments": "{\"order_id\": 123}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "call_1",
+                "content": "{\"status\": \"shipped\"}"
+              },
+              {
+                "role": "assistant",
+                "content": "It shipped."
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "group": "explicit:org_1:dummy_session",
+            "workload": "w_export",
+            "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f"
+          },
+          "key": "48c9abeaa35f7981c33fc08f56451ba8"
+        },
+        "run": {
+          "type": "eval",
+          "id": "00000048-0000-4000-8000-000000000000"
+        },
+        "ok": true,
+        "is_timeout": false,
+        "errors": [],
+        "traces": [
+          {
+            "version": 1,
+            "id": "attempt_export_20",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000400.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000401.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": true,
+                "timestamp": 1760000402.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 2,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "tool_calls",
+                "usage": {
+                  "prompt_tokens": 2000,
+                  "completion_tokens": 200,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {
+              "manners": {
+                "score": 0.375,
+                "weight": 0.0
+              }
+            },
+            "metrics": {
+              "manners/confirms": 0.5,
+              "manners/polite": 0.0
+            },
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              },
+              "judge_calls": [
+                {
+                  "name": "manners",
+                  "request": {
+                    "model": "dummy/judge",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Is the candidate equivalent to the reference?"
+                      }
+                    ]
+                  },
+                  "response": {
+                    "message": {
+                      "role": "assistant",
+                      "content": "{\"confirms\": {\"reason\": \"Dummy.\", \"verdict\": \"partly\"}, \"polite\": {\"reason\": \"Dummy.\", \"verdict\": \"no\"}}",
+                      "reasoning_content": null,
+                      "tool_calls": null,
+                      "provider_state": null
+                    },
+                    "parsed": {
+                      "confirms": {
+                        "reason": "Dummy.",
+                        "verdict": "partly"
+                      },
+                      "polite": {
+                        "reason": "Dummy.",
+                        "verdict": "no"
+                      }
+                    },
+                    "usage": {
+                      "prompt_tokens": 200,
+                      "completion_tokens": 30,
+                      "cached_input_tokens": null,
+                      "reasoning_tokens": null,
+                      "cost": null
+                    }
+                  }
+                }
+              ]
+            },
+            "extra_usage": [
+              {
+                "prompt_tokens": 200,
+                "completion_tokens": 30
+              }
+            ],
+            "is_completed": true,
+            "ok": true,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000400.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 2050,
+            "num_output_tokens": 200,
+            "num_total_tokens": 2250
+          },
+          {
+            "version": 1,
+            "id": "attempt_export_21",
+            "verifiers": {
+              "version": "0.0.1.dev1",
+              "commit": "ebb526dfb715fadb2b91405535503e2d4bb6a6c3"
+            },
+            "task": {
+              "type": "ReplayTask",
+              "data": {
+                "prompt": [
+                  {
+                    "role": "user",
+                    "content": "Where's order 123?"
+                  },
+                  {
+                    "role": "assistant",
+                    "tool_calls": [
+                      {
+                        "id": "call_1",
+                        "type": "function",
+                        "name": "get_order",
+                        "arguments": "{\"order_id\": 123}"
+                      }
+                    ]
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": "call_1",
+                    "content": "{\"status\": \"shipped\"}"
+                  }
+                ],
+                "system_prompt": "You are a support agent.",
+                "skills": [],
+                "network_allow": [
+                  "*"
+                ],
+                "network_block": [],
+                "artifacts": [],
+                "artifact_max_bytes": 33554432,
+                "timeout": {},
+                "resources": {},
+                "key": "48c9abeaa35f7981c33fc08f56451ba8",
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "group": "explicit:org_1:dummy_session",
+                "workload": "w_export",
+                "source_prompt_version": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "answer": {
+                  "role": "assistant",
+                  "content": "It shipped."
+                }
+              }
+            },
+            "agent": {
+              "config": {
+                "runtime": {
+                  "allow": [
+                    "*"
+                  ],
+                  "block": [],
+                  "type": "prime",
+                  "image": "python:3.11-slim",
+                  "labels": [],
+                  "cpu": 1.0,
+                  "memory": 2.0,
+                  "disk": 5.0,
+                  "idle_timeout": 3600.0
+                },
+                "timeout": {},
+                "retries": {
+                  "max_retries": 0,
+                  "rules": []
+                },
+                "network_notice": true
+              },
+              "name": "agent",
+              "trainable": true
+            },
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_order",
+                "description": "Look up an order.",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "tools": [
+                  {
+                    "type": "function",
+                    "name": "get_order",
+                    "description": "Look up an order.",
+                    "parameters": {
+                      "type": "object"
+                    }
+                  }
+                ],
+                "semantic_parents": [],
+                "message": {
+                  "role": "system",
+                  "content": "You are a support agent."
+                },
+                "sampled": false,
+                "timestamp": 1760000410.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 0,
+                "semantic_parents": [],
+                "message": {
+                  "role": "user",
+                  "content": "Where's order 123?"
+                },
+                "sampled": false,
+                "timestamp": 1760000411.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 1,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "call_1",
+                      "type": "function",
+                      "name": "get_order",
+                      "arguments": "{\"order_id\": 123}"
+                    }
+                  ]
+                },
+                "sampled": false,
+                "timestamp": 1760000412.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 2,
+                "semantic_parents": [],
+                "message": {
+                  "role": "tool",
+                  "tool_call_id": "call_1",
+                  "content": "{\"status\": \"shipped\"}"
+                },
+                "sampled": false,
+                "timestamp": 1760000413.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              },
+              {
+                "parent": 3,
+                "semantic_parents": [],
+                "message": {
+                  "role": "assistant",
+                  "content": "It is on its way."
+                },
+                "sampled": true,
+                "timestamp": 1760000414.0,
+                "token_ids": [],
+                "mask": [],
+                "is_content": [],
+                "logprobs": []
+              }
+            ],
+            "calls": [
+              {
+                "node": 4,
+                "model": "anthropic/claude-sonnet-4.5",
+                "finish_reason": "stop",
+                "usage": {
+                  "prompt_tokens": 2100,
+                  "completion_tokens": 210,
+                  "cached_input_tokens": 50,
+                  "cost": 0.0012
+                },
+                "time": {
+                  "start": 0.0,
+                  "end": 0.0
+                }
+              }
+            ],
+            "mm_token_type_id_map": {},
+            "request_rewrites": [],
+            "response_rewrites": [],
+            "rewards": {
+              "manners": {
+                "score": 1.0,
+                "weight": 1.0
+              }
+            },
+            "metrics": {
+              "manners/confirms": null,
+              "manners/polite": 1.0
+            },
+            "info": {
+              "ambral": {
+                "kind": "attempt",
+                "workload": "one",
+                "workloadId": "w_export",
+                "modelId": "dummy/candidate",
+                "requestedModel": "anthropic/claude-sonnet-4.5",
+                "sourcePromptVersion": "9a3e6c1f0b8d2e7a4c5f1b0d6e8a2c3f",
+                "runId": "00000048-0000-4000-8000-000000000000"
+              },
+              "judge_calls": [
+                {
+                  "name": "manners",
+                  "request": {
+                    "model": "dummy/judge",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Is the candidate equivalent to the reference?"
+                      }
+                    ]
+                  },
+                  "response": {
+                    "message": {
+                      "role": "assistant",
+                      "content": "{\"confirms\": {\"reason\": \"Dummy.\", \"verdict\": \"n/a\"}, \"polite\": {\"reason\": \"Dummy.\", \"verdict\": \"yes\"}}",
+                      "reasoning_content": null,
+                      "tool_calls": null,
+                      "provider_state": null
+                    },
+                    "parsed": {
+                      "confirms": {
+                        "reason": "Dummy.",
+                        "verdict": "n/a"
+                      },
+                      "polite": {
+                        "reason": "Dummy.",
+                        "verdict": "yes"
+                      }
+                    },
+                    "usage": null
+                  }
+                }
+              ]
+            },
+            "extra_usage": [],
+            "is_completed": true,
+            "ok": true,
+            "is_timeout": false,
+            "errors": [],
+            "timing": {
+              "start": 1760000410.0,
+              "boot": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "setup": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "agent": {
+                "start": 0.0,
+                "end": 0.0,
+                "model": {
+                  "duration": 0.0
+                },
+                "harness": {
+                  "duration": 0.0
+                }
+              },
+              "finalize": {
+                "start": 0.0,
+                "end": 0.0
+              },
+              "scoring": {
+                "start": 0.0,
+                "end": 0.0
+              }
+            },
+            "num_input_tokens": 2150,
+            "num_output_tokens": 210,
+            "num_total_tokens": 2360
+          }
+        ],
+        "num_input_tokens": 4200,
+        "num_output_tokens": 410,
+        "num_total_tokens": 4610
+      }
+    }
+  ]
+}

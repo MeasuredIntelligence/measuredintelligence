@@ -1,0 +1,1960 @@
+{
+  "requests": [
+    {
+      "name": "every role, a developer message, image and audio parts, and an unnamed tool result",
+      "body": {
+        "model": "openai/gpt-4o",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "developer",
+            "content": "Answer briefly."
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Where's order 123?",
+                "cache_control": {
+                  "type": "ephemeral"
+                }
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "https://example.com/receipt.png",
+                  "detail": "low"
+                }
+              },
+              {
+                "type": "input_audio",
+                "input_audio": {
+                  "data": "UklGR",
+                  "format": "wav"
+                }
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "reasoning": "Look it up.",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "get_order",
+                  "arguments": "{\"order_id\": 123}"
+                }
+              },
+              {
+                "id": "call_2",
+                "type": "custom",
+                "custom": {
+                  "name": "apply_patch",
+                  "input": "*** Begin"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\"}"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "name": "patcher",
+            "content": [
+              {
+                "type": "text",
+                "text": "ok"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "It shipped"
+              },
+              {
+                "type": "text",
+                "text": "."
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": null
+          }
+        ],
+        "stream": true,
+        "session_id": "sess_7f3a9c21",
+        "provider": {
+          "order": [
+            "openai"
+          ]
+        }
+      },
+      "sampling": {},
+      "parsed": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "Answer briefly."
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Where's order 123?"
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "https://example.com/receipt.png"
+                }
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "reasoning_content": "Look it up.",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "name": "get_order",
+                "arguments": "{\"order_id\": 123}"
+              },
+              {
+                "id": "call_2",
+                "type": "custom",
+                "name": "apply_patch",
+                "arguments": "*** Begin"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\"}",
+            "name": "get_order"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_2",
+            "content": [
+              {
+                "type": "text",
+                "text": "ok"
+              }
+            ],
+            "name": "patcher"
+          },
+          {
+            "role": "assistant",
+            "content": "It shipped."
+          },
+          {
+            "role": "user",
+            "content": ""
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "name": "function, custom, and MCP tools, and sampling with max_completion_tokens",
+      "body": {
+        "model": "openai/gpt-4o",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "strict": true
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "ping"
+            }
+          },
+          {
+            "type": "custom",
+            "custom": {
+              "name": "apply_patch",
+              "format": {
+                "type": "grammar"
+              }
+            }
+          },
+          {
+            "type": "mcp",
+            "server_label": "deepwiki",
+            "server_url": "https://mcp.deepwiki.com/mcp",
+            "headers": {
+              "X-Key": "secret"
+            },
+            "Authorization": "Bearer secret"
+          }
+        ],
+        "temperature": 0.2,
+        "max_completion_tokens": 512,
+        "stop": [
+          "\n\n"
+        ],
+        "tool_choice": "auto",
+        "user": "u_1"
+      },
+      "sampling": {
+        "temperature": 0.2,
+        "max_tokens": 512,
+        "stop": [
+          "\n\n"
+        ],
+        "tool_choice": "auto"
+      },
+      "parsed": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "name": "get_order",
+            "description": "Look up an order.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "order_id": {
+                  "type": "integer"
+                }
+              }
+            },
+            "strict": true
+          },
+          {
+            "type": "function",
+            "name": "ping",
+            "description": "",
+            "parameters": {}
+          },
+          {
+            "type": "custom",
+            "name": "apply_patch",
+            "description": "",
+            "parameters": {},
+            "format": {
+              "type": "grammar"
+            }
+          },
+          {
+            "type": "mcp",
+            "name": "deepwiki",
+            "description": "",
+            "parameters": {},
+            "server_label": "deepwiki",
+            "server_url": "https://mcp.deepwiki.com/mcp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "both max_tokens and max_completion_tokens, and null settings",
+      "body": {
+        "model": "openai/gpt-4o",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": null,
+        "max_tokens": 64,
+        "max_completion_tokens": 128,
+        "temperature": null,
+        "top_p": 0.9,
+        "extra_body": {
+          "provider": {
+            "sort": "price"
+          }
+        }
+      },
+      "sampling": {
+        "top_p": 0.9,
+        "max_tokens": 64,
+        "extra_body": {
+          "provider": {
+            "sort": "price"
+          }
+        }
+      },
+      "parsed": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "name": "a null max_tokens beside max_completion_tokens, and no tools",
+      "body": {
+        "model": "openai/gpt-4o",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": [],
+        "max_tokens": null,
+        "max_completion_tokens": 128
+      },
+      "sampling": {},
+      "parsed": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "name": "a tool whose description isn't text, which verifiers rejects",
+      "body": {
+        "model": "openai/gpt-4o",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "tools": [
+          {
+            "type": "custom",
+            "custom": {
+              "name": "broken",
+              "description": 5
+            }
+          }
+        ]
+      },
+      "sampling": {},
+      "parsed": null
+    }
+  ],
+  "graphs": [
+    {
+      "name": "linear: each request restates the conversation so far",
+      "turns": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r1"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r2"
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 0,
+          "message": {
+            "role": "user",
+            "content": "u1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 1,
+          "message": {
+            "role": "assistant",
+            "content": "r1"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 2,
+          "message": {
+            "role": "user",
+            "content": "u2"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 3,
+          "message": {
+            "role": "assistant",
+            "content": "r2"
+          },
+          "sampled": true
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object"
+          }
+        }
+      ],
+      "leaves": [
+        4
+      ],
+      "branches": [
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          },
+          {
+            "role": "user",
+            "content": "u2"
+          },
+          {
+            "role": "assistant",
+            "content": "r2"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "regenerate: the same prompt again, answered differently",
+      "turns": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r1"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r1 again, differently"
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 0,
+          "message": {
+            "role": "user",
+            "content": "u1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 1,
+          "message": {
+            "role": "assistant",
+            "content": "r1"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 1,
+          "message": {
+            "role": "assistant",
+            "content": "r1 again, differently"
+          },
+          "sampled": true
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object"
+          }
+        }
+      ],
+      "leaves": [
+        2,
+        3
+      ],
+      "branches": [
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          }
+        ],
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1 again, differently"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "edit earlier: a request that rewrites an earlier user message branches there",
+      "turns": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r1"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r2"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2 edited"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r2'"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2 edited"
+            },
+            {
+              "role": "assistant",
+              "content": "r2'"
+            },
+            {
+              "role": "user",
+              "content": "u3"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r3"
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 0,
+          "message": {
+            "role": "user",
+            "content": "u1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 1,
+          "message": {
+            "role": "assistant",
+            "content": "r1"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 2,
+          "message": {
+            "role": "user",
+            "content": "u2"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 3,
+          "message": {
+            "role": "assistant",
+            "content": "r2"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 2,
+          "message": {
+            "role": "user",
+            "content": "u2 edited"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 5,
+          "message": {
+            "role": "assistant",
+            "content": "r2'"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 6,
+          "message": {
+            "role": "user",
+            "content": "u3"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 7,
+          "message": {
+            "role": "assistant",
+            "content": "r3"
+          },
+          "sampled": true
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object"
+          }
+        }
+      ],
+      "leaves": [
+        4,
+        8
+      ],
+      "branches": [
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          },
+          {
+            "role": "user",
+            "content": "u2"
+          },
+          {
+            "role": "assistant",
+            "content": "r2"
+          }
+        ],
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          },
+          {
+            "role": "user",
+            "content": "u2 edited"
+          },
+          {
+            "role": "assistant",
+            "content": "r2'"
+          },
+          {
+            "role": "user",
+            "content": "u3"
+          },
+          {
+            "role": "assistant",
+            "content": "r3"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "tools change: the same messages with other tools start a second root",
+      "turns": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r1"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "",
+              "parameters": {}
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r1"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "user",
+              "content": "no system prompt"
+            }
+          ],
+          "tools": [],
+          "reply": {
+            "role": "assistant",
+            "content": "r"
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 0,
+          "message": {
+            "role": "user",
+            "content": "u1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 1,
+          "message": {
+            "role": "assistant",
+            "content": "r1"
+          },
+          "sampled": true
+        },
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "",
+              "parameters": {}
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 3,
+          "message": {
+            "role": "user",
+            "content": "u1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 4,
+          "message": {
+            "role": "assistant",
+            "content": "r1"
+          },
+          "sampled": true
+        },
+        {
+          "message": {
+            "role": "user",
+            "content": "no system prompt"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 6,
+          "message": {
+            "role": "assistant",
+            "content": "r"
+          },
+          "sampled": true
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object"
+          }
+        },
+        {
+          "type": "function",
+          "name": "ping",
+          "description": "",
+          "parameters": {}
+        }
+      ],
+      "leaves": [
+        2,
+        5,
+        7
+      ],
+      "branches": [
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          }
+        ],
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          }
+        ],
+        [
+          {
+            "role": "user",
+            "content": "no system prompt"
+          },
+          {
+            "role": "assistant",
+            "content": "r"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "branching: an edit earlier, a fork of that branch, and the same messages under other tools",
+      "turns": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r1"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r2"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            },
+            {
+              "role": "assistant",
+              "content": "r2"
+            },
+            {
+              "role": "user",
+              "content": "u3"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r3"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2'"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r2'"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2'"
+            },
+            {
+              "role": "assistant",
+              "content": "r2'"
+            },
+            {
+              "role": "user",
+              "content": "u4"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r4"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2'"
+            },
+            {
+              "role": "assistant",
+              "content": "r2'"
+            },
+            {
+              "role": "user",
+              "content": "u4'"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r4'"
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "u1"
+            },
+            {
+              "role": "assistant",
+              "content": "r1"
+            },
+            {
+              "role": "user",
+              "content": "u2"
+            },
+            {
+              "role": "assistant",
+              "content": "r2"
+            },
+            {
+              "role": "user",
+              "content": "u3"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "",
+              "parameters": {}
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "r3"
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 0,
+          "message": {
+            "role": "user",
+            "content": "u1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 1,
+          "message": {
+            "role": "assistant",
+            "content": "r1"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 2,
+          "message": {
+            "role": "user",
+            "content": "u2"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 3,
+          "message": {
+            "role": "assistant",
+            "content": "r2"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 4,
+          "message": {
+            "role": "user",
+            "content": "u3"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 5,
+          "message": {
+            "role": "assistant",
+            "content": "r3"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 2,
+          "message": {
+            "role": "user",
+            "content": "u2'"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 7,
+          "message": {
+            "role": "assistant",
+            "content": "r2'"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 8,
+          "message": {
+            "role": "user",
+            "content": "u4"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 9,
+          "message": {
+            "role": "assistant",
+            "content": "r4"
+          },
+          "sampled": true
+        },
+        {
+          "parent": 8,
+          "message": {
+            "role": "user",
+            "content": "u4'"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 11,
+          "message": {
+            "role": "assistant",
+            "content": "r4'"
+          },
+          "sampled": true
+        },
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "ping",
+              "description": "",
+              "parameters": {}
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 13,
+          "message": {
+            "role": "user",
+            "content": "u1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 14,
+          "message": {
+            "role": "assistant",
+            "content": "r1"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 15,
+          "message": {
+            "role": "user",
+            "content": "u2"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 16,
+          "message": {
+            "role": "assistant",
+            "content": "r2"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 17,
+          "message": {
+            "role": "user",
+            "content": "u3"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 18,
+          "message": {
+            "role": "assistant",
+            "content": "r3"
+          },
+          "sampled": true
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object"
+          }
+        },
+        {
+          "type": "function",
+          "name": "ping",
+          "description": "",
+          "parameters": {}
+        }
+      ],
+      "leaves": [
+        6,
+        10,
+        12,
+        19
+      ],
+      "branches": [
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          },
+          {
+            "role": "user",
+            "content": "u2"
+          },
+          {
+            "role": "assistant",
+            "content": "r2"
+          },
+          {
+            "role": "user",
+            "content": "u3"
+          },
+          {
+            "role": "assistant",
+            "content": "r3"
+          }
+        ],
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          },
+          {
+            "role": "user",
+            "content": "u2'"
+          },
+          {
+            "role": "assistant",
+            "content": "r2'"
+          },
+          {
+            "role": "user",
+            "content": "u4"
+          },
+          {
+            "role": "assistant",
+            "content": "r4"
+          }
+        ],
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          },
+          {
+            "role": "user",
+            "content": "u2'"
+          },
+          {
+            "role": "assistant",
+            "content": "r2'"
+          },
+          {
+            "role": "user",
+            "content": "u4'"
+          },
+          {
+            "role": "assistant",
+            "content": "r4'"
+          }
+        ],
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "u1"
+          },
+          {
+            "role": "assistant",
+            "content": "r1"
+          },
+          {
+            "role": "user",
+            "content": "u2"
+          },
+          {
+            "role": "assistant",
+            "content": "r2"
+          },
+          {
+            "role": "user",
+            "content": "u3"
+          },
+          {
+            "role": "assistant",
+            "content": "r3"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "tool loop: a call, its result, then the answer",
+      "turns": [
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "where is order 1?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "name": "get_order",
+                "arguments": "{\"order_id\": 1}"
+              }
+            ]
+          }
+        },
+        {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a support agent."
+            },
+            {
+              "role": "user",
+              "content": "where is order 1?"
+            },
+            {
+              "role": "assistant",
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "name": "get_order",
+                  "arguments": "{\"order_id\": 1}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_1",
+              "name": "get_order",
+              "content": "{\"status\": \"shipped\"}"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "reply": {
+            "role": "assistant",
+            "content": "It shipped."
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_order",
+              "description": "Look up an order.",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          ],
+          "message": {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          "sampled": false
+        },
+        {
+          "parent": 0,
+          "message": {
+            "role": "user",
+            "content": "where is order 1?"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 1,
+          "message": {
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "name": "get_order",
+                "arguments": "{\"order_id\": 1}"
+              }
+            ]
+          },
+          "sampled": true
+        },
+        {
+          "parent": 2,
+          "message": {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\"}",
+            "name": "get_order"
+          },
+          "sampled": false
+        },
+        {
+          "parent": 3,
+          "message": {
+            "role": "assistant",
+            "content": "It shipped."
+          },
+          "sampled": true
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "name": "get_order",
+          "description": "Look up an order.",
+          "parameters": {
+            "type": "object"
+          }
+        }
+      ],
+      "leaves": [
+        4
+      ],
+      "branches": [
+        [
+          {
+            "role": "system",
+            "content": "You are a support agent."
+          },
+          {
+            "role": "user",
+            "content": "where is order 1?"
+          },
+          {
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "name": "get_order",
+                "arguments": "{\"order_id\": 1}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "{\"status\": \"shipped\"}",
+            "name": "get_order"
+          },
+          {
+            "role": "assistant",
+            "content": "It shipped."
+          }
+        ]
+      ]
+    }
+  ]
+}
