@@ -1,27 +1,35 @@
-<p>
+<div align="center">
+  <br />
   <a href="https://measuredintelligence.ai">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./assets/wordmark-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="./assets/wordmark-light.svg" />
-      <img alt="Measured Intelligence" src="./assets/wordmark-dark.svg" height="44" />
+      <img alt="Measured Intelligence" src="./assets/wordmark-dark.svg" width="360" />
     </picture>
   </a>
-</p>
+
+<h3>The Production Agent Optimization Stack</h3>
 
 <p>
-  <a href="https://measuredintelligence.ai"><img alt="measuredintelligence.ai" src="https://img.shields.io/badge/measuredintelligence.ai-0a0a0b?style=flat-square&amp;color=0a0a0b" /></a>
-  <a href="https://docs.measured.dev"><img alt="Docs" src="https://img.shields.io/badge/Docs-docs.measured.dev-1e293b?style=flat-square&amp;labelColor=0a0a0b&amp;logo=readthedocs&amp;logoColor=9bc8ff" /></a>
-  <a href="https://www.npmjs.com/package/measuredintelligence"><img alt="npm" src="https://img.shields.io/npm/v/measuredintelligence?style=flat-square&amp;logo=npm&amp;logoColor=9bc8ff&amp;label=npm&amp;labelColor=0a0a0b&amp;color=1e293b" /></a>
-  <a href="https://pypi.org/project/measuredintelligence/"><img alt="PyPI" src="https://img.shields.io/pypi/v/measuredintelligence?style=flat-square&amp;logo=pypi&amp;logoColor=9bc8ff&amp;label=PyPI&amp;labelColor=0a0a0b&amp;color=1e293b" /></a>
-  <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache_2.0-1e293b?style=flat-square&amp;labelColor=0a0a0b&amp;logo=apache&amp;logoColor=9bc8ff" /></a>
-</p>
+    <a href="https://www.npmjs.com/package/measuredintelligence"><img alt="npm" src="https://img.shields.io/npm/v/measuredintelligence?style=flat&amp;logo=npm&amp;logoColor=white&amp;label=npm&amp;color=3b82f6" /></a>
+    <a href="https://pypi.org/project/measuredintelligence/"><img alt="PyPI" src="https://img.shields.io/pypi/v/measuredintelligence?style=flat&amp;logo=pypi&amp;logoColor=white&amp;label=PyPI&amp;color=3b82f6" /></a>
+    <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache_2.0-475569?style=flat" /></a>
+  </p>
+
+<p>
+    <a href="https://measuredintelligence.ai">https://measuredintelligence.ai</a>
+    &nbsp;&middot;&nbsp;
+    <a href="https://docs.measured.dev">https://docs.measured.dev</a>
+  </p>
+  <br />
+</div>
+
+---
 
 Open-source shadow-replay engine, API contracts, and SDKs from
-[Measured Intelligence](https://measuredintelligence.ai). Inspect and run the same replay and scoring logic locally, or
-connect your own eval suites to Measured Intelligence.
-
-Evaluate new models and prompts against real multi-turn agent traffic without re-executing tools, touching production
-systems, or hand-writing synthetic benchmarks from scratch.
+[Measured Intelligence](https://measuredintelligence.ai). Turn live agent traces into reproducible evals, measure every
+model and prompt change, and upgrade production with proof. Inspect and run the same replay and scoring logic locally,
+or connect your own eval suites to Measured Intelligence.
 
 ## Why shadow replay?
 
