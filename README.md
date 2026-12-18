@@ -33,10 +33,11 @@ or connect your own eval suites to Measured Intelligence.
 
 ## Why shadow replay?
 
-Hand-crafted eval suites drift from reality, and re-running live agents against production tools causes side effects
-(you can't issue a refund twice to test a cheaper model).
+As production traffic changes, even a well-curated eval suite can miss new failure modes. Replaying real sessions
+against live tools can repeat side effects (you don't want to issue a refund twice to test a cheaper model).
 
-**Shadow replay** turns recorded production conversations into reproducible multi-turn evaluations:
+**Shadow replay** turns recorded production sessions into reproducible multi-turn evals, so you can test model, harness,
+and prompt changes on recorded production traffic without calling live tools.
 
 <p>
   <img alt="Shadow Replay Engine flow showing a recorded production trace branching at assistant turns into candidate replay and deterministic plus LLM-judge scoring" src="./assets/shadow-replay.png" width="100%" />
