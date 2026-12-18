@@ -5,7 +5,10 @@ import { OrgId } from "../../Ids.ts"
 import * as OrgAccess from "../../Org/OrgAccess.ts"
 import { Connection } from "../Database.ts"
 
-const CreateOrg = Schema.Struct({ name: OrgAccess.Name }).annotate({ identifier: "CreateOrg" })
+const CreateOrg = Schema.Struct({
+  name: OrgAccess.Name,
+  idempotencyKey: Schema.optional(OrgAccess.IdempotencyKey)
+}).annotate({ identifier: "CreateOrg" })
 
 export class Orgs extends HttpApiGroup.make("orgs")
   .add(
@@ -25,7 +28,7 @@ export class Orgs extends HttpApiGroup.make("orgs")
     }).annotateMerge(OpenApi.annotations({
       summary: "Create an org",
       description: "Owned by the caller, its only owner, under a slug derived from its name. It starts `pending`, " +
-        "until an operator enables it."
+        "until an operator enables it. Pass `idempotencyKey` so retries return the same org."
     }))
   )
   .middleware(Connection)

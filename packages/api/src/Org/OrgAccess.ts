@@ -10,6 +10,17 @@ export const Name = Schema.NonEmptyString.pipe(Schema.brand("OrgName")).annotate
 
 export type Name = typeof Name.Type
 
+const IDEMPOTENCY_KEY_MAX_LENGTH = 128
+
+export const IdempotencyKey = Schema.NonEmptyString.check(
+  Schema.isMaxLength(IDEMPOTENCY_KEY_MAX_LENGTH),
+  Schema.isPattern(/^[!-~]+$/)
+).pipe(
+  Schema.brand("OrgCreateIdempotencyKey")
+).annotate({ identifier: "OrgCreateIdempotencyKey" })
+
+export type IdempotencyKey = typeof IdempotencyKey.Type
+
 export const State = Schema.Literals(["active", "suspended"]).annotate({ identifier: "OrgAccessState" })
 
 export type State = typeof State.Type
