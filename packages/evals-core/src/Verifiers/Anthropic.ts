@@ -203,6 +203,19 @@ const addDelta = (
     }
   }
 
+  if (delta.type === "citations_delta") {
+    const citation = delta["citation"]
+
+    if (citation === undefined) return parser
+    const block: Schema.JsonObject = parser.blocks.get(index) ?? UNSTARTED
+    const citations = Array.isArray(block["citations"]) ? block["citations"] : []
+
+    return {
+      ...parser,
+      blocks: new Map(parser.blocks).set(index, { ...block, citations: [...citations, citation] })
+    }
+  }
+
   const field = DELTA_FIELDS.get(delta.type)
 
   if (field === undefined) return parser
@@ -224,12 +237,13 @@ export const feed = (parser: StreamParser, event: Messages.StreamEvent): StreamP
       }),
       content_block_delta: ({ delta, index }) => addDelta(parser, index, delta),
       content_block_stop: () => parser,
-      message_delta: ({ delta, usage }): StreamParser =>
+      message_delta: ({ context_management, delta, usage }): StreamParser =>
         parser.message === undefined ? parser : {
           ...parser,
           message: Wire.compact<Messages.Message>({
             ...parser.message,
             container: delta.container ?? parser.message.container,
+            context_management: context_management ?? parser.message.context_management,
             stop_details: delta.stop_details ?? parser.message.stop_details,
             stop_reason: delta.stop_reason ?? parser.message.stop_reason,
             stop_sequence: delta.stop_sequence ?? parser.message.stop_sequence,
@@ -245,7 +259,7 @@ const parseJson = Schema.decodeOption(Schema.fromJsonString(Schema.Json))
 
 const decodeMessage = Schema.decodeUnknownOption(Messages.Message)
 
-export const finish = (parser: StreamParser): Option.Option<Response.Response> => {
+export const finishMessage = (parser: StreamParser): Option.Option<Messages.Message> => {
   if (parser.message === undefined) return Option.none()
 
   const content = [...parser.blocks.entries()].toSorted(([a], [b]) => a - b).map(([index, block]) => {
@@ -259,5 +273,8 @@ export const finish = (parser: StreamParser): Option.Option<Response.Response> =
       })
   })
 
-  return Option.map(decodeMessage({ ...parser.message, content }), responseFromWire)
+  return decodeMessage({ ...parser.message, content })
 }
+
+export const finish = (parser: StreamParser): Option.Option<Response.Response> =>
+  Option.map(finishMessage(parser), responseFromWire)

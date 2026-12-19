@@ -44,11 +44,12 @@ const REASONING_FIELDS = ["reasoning", "reasoning_content", "reasoning_details"]
 interface Text {
   readonly content?: string | undefined
   readonly reasoning?: string | undefined
+  readonly refusal?: string | undefined
 }
 
 const DETAIL_CONTENT_FIELDS = new Map([["reasoning.summary", "summary"], ["reasoning.text", "text"]])
 
-const DETAIL_KEYS = ["id", "index", "signature", "format"] as const
+const DETAIL_KEYS = ["id", "index", "format"] as const
 
 const textOf = (value: Schema.Json): string => Predicate.isString(value) ? value : ""
 
@@ -338,11 +339,14 @@ interface ToolCallSlot {
 
 export interface StreamParser {
   readonly head?: ChatCompletions.Chunk | undefined
+  readonly systemFingerprint?: ChatCompletions.Chunk["system_fingerprint"]
+  readonly serviceTier?: ChatCompletions.Chunk["service_tier"]
   readonly usage?: ChatCompletions.Usage | undefined
   readonly finishReason?: string | undefined
   readonly text: Text
   readonly reasoningDetails: ReadonlyArray<Schema.JsonObject>
   readonly toolCalls: ReadonlyMap<number, ToolCallSlot>
+  readonly logprobs?: Schema.Json | undefined
 }
 
 export const emptyParser: StreamParser = { text: {}, reasoningDetails: [], toolCalls: new Map() }
@@ -351,6 +355,14 @@ const sameDetailKey = (previous: Schema.JsonObject, detail: Schema.JsonObject): 
   ["id", "index", "format"].every((field) =>
     previous[field] == null || detail[field] == null || previous[field] === detail[field]
   )
+
+const mergedSignature = (previous: Schema.Json, incoming: Schema.Json): Option.Option<Schema.Json> => {
+  if (Predicate.isString(previous) && Predicate.isString(incoming)) return Option.some(previous + incoming)
+
+  if (truthy(previous)) return Option.some(previous)
+
+  return incoming == null ? Option.none() : Option.some(incoming)
+}
 
 const addDetail = (
   details: ReadonlyArray<Schema.JsonObject>,
@@ -370,12 +382,19 @@ const addDetail = (
     return value == null ? [] : [[field, value] as const]
   })
 
+  const signature = Option.toArray(
+    Option.map(
+      mergedSignature(previous["signature"] ?? null, detail["signature"] ?? null),
+      (value) => ["signature", value] as const
+    )
+  )
+
   return [
     ...details.slice(0, -1),
     {
       ...previous,
       [contentField]: textOf(previous[contentField]) + textOf(detail[contentField]),
-      ...Object.fromEntries(keys)
+      ...Object.fromEntries([...keys, ...signature])
     }
   ]
 }
@@ -398,7 +417,7 @@ const addToolCall = (
   const existing = calls.get(index)
   const slot: ToolCallSlot = { natives: new Map(), input: "", ...existing, id: delta.id || existing?.id || "" }
 
-  const kind = delta.type ??
+  const kind = (delta.type || undefined) ??
     (delta["custom"] != null ? "custom" : delta.function != null ? "function" : slot.type)
 
   const next = new Map(calls)
@@ -421,8 +440,33 @@ const appended = (text: Option.Option<string>, piece: Schema.Json): Option.Optio
 
 const addText = (text: Text, delta: ChatCompletions.Delta): Text => ({
   content: Option.getOrUndefined(appended(Option.fromUndefinedOr(text.content), delta.content ?? null)),
-  reasoning: Option.getOrUndefined(appended(Option.fromUndefinedOr(text.reasoning), delta.reasoning ?? null))
+  reasoning: Option.getOrUndefined(appended(Option.fromUndefinedOr(text.reasoning), delta.reasoning ?? null)),
+  refusal: Option.getOrUndefined(appended(Option.fromUndefinedOr(text.refusal), delta.refusal ?? null))
 })
+
+const mergedLogprobs = (previous: Option.Option<Schema.Json>, incoming: Schema.Json): Option.Option<Schema.Json> => {
+  if (incoming == null) return previous
+
+  return Option.match(previous, {
+    onNone: () => Option.some(incoming),
+    onSome: (held) => {
+      if (!Wire.isJsonObject(held) || !Wire.isJsonObject(incoming)) return Option.some(incoming)
+
+      const arrays = (["content", "refusal"] as const).flatMap((field) => {
+        const before = held[field]
+        const added = incoming[field]
+
+        if (Array.isArray(before) && Array.isArray(added)) return [[field, [...before, ...added]] as const]
+
+        if (Array.isArray(before) && added == null) return [[field, before] as const]
+
+        return []
+      })
+
+      return Option.some({ ...held, ...incoming, ...Object.fromEntries(arrays) })
+    }
+  })
+}
 
 const addChoice = (parser: StreamParser, choice: ChatCompletions.ChunkChoice): StreamParser => {
   const delta = choice.delta
@@ -435,17 +479,24 @@ const addChoice = (parser: StreamParser, choice: ChatCompletions.ChunkChoice): S
       ? details.filter(Wire.isJsonObject).reduce(addDetail, parser.reasoningDetails)
       : parser.reasoningDetails,
     toolCalls: (delta.tool_calls ?? []).reduce(addToolCall, parser.toolCalls),
+    logprobs: Option.getOrUndefined(mergedLogprobs(Option.fromUndefinedOr(parser.logprobs), choice.logprobs ?? null)),
     finishReason: choice.finish_reason || parser.finishReason
   }
 }
 
 export const feed = (parser: StreamParser, chunk: ChatCompletions.Chunk): StreamParser => {
-  const next: StreamParser = { ...parser, head: parser.head ?? chunk, usage: chunk.usage ?? parser.usage }
+  const next: StreamParser = {
+    ...parser,
+    head: parser.head ?? chunk,
+    systemFingerprint: chunk.system_fingerprint ?? parser.systemFingerprint,
+    serviceTier: chunk.service_tier ?? parser.serviceTier,
+    usage: chunk.usage ?? parser.usage
+  }
 
   return chunk.choices.filter((choice) => choice.index === 0).reduce(addChoice, next)
 }
 
-const toolCallWire = (slot: ToolCallSlot): Option.Option<Schema.JsonObject> => {
+const toolCallWire = (slot: ToolCallSlot, defaultArgs: boolean): Option.Option<Schema.JsonObject> => {
   if (slot.type === undefined || !CLIENT_TOOL_TYPES.has(slot.type)) return Option.none()
   const native = slot.natives.get(slot.type) ?? { name: "" }
 
@@ -455,15 +506,54 @@ const toolCallWire = (slot: ToolCallSlot): Option.Option<Schema.JsonObject> => {
     [slot.type]: Wire.compact<Schema.JsonObject>({
       name: native.name,
       namespace: native.namespace,
-      [slot.type === "custom" ? "input" : "arguments"]: slot.input
+      [slot.type === "custom" ? "input" : "arguments"]: defaultArgs && slot.type === "function" && slot.input === ""
+        ? "{}"
+        : slot.input
     })
   })
+}
+
+const decodeCompletion = Schema.decodeUnknownOption(ChatCompletions.Completion)
+
+export const finishCompletion = (parser: StreamParser): Option.Option<ChatCompletions.Completion> => {
+  if (parser.head === undefined) return Option.none()
+
+  const toolCalls = [...parser.toolCalls.entries()]
+    .toSorted(([a], [b]) => a - b)
+    .flatMap(([, slot]) => Option.toArray(toolCallWire(slot, true)))
+
+  const content = parser.text.content === undefined || (parser.text.content === "" && toolCalls.length > 0)
+    ? (toolCalls.length > 0 ? null : "")
+    : parser.text.content
+
+  return decodeCompletion(Wire.compact<Schema.JsonObject>({
+    id: parser.head.id,
+    object: "chat.completion",
+    created: parser.head.created,
+    model: parser.head.model,
+    system_fingerprint: parser.systemFingerprint,
+    service_tier: parser.serviceTier,
+    choices: [Wire.compact<Schema.JsonObject>({
+      index: 0,
+      message: Wire.compact<Schema.JsonObject>({
+        role: "assistant",
+        content,
+        refusal: parser.text.refusal || undefined,
+        reasoning: parser.text.reasoning || undefined,
+        tool_calls: toolCalls.length === 0 ? undefined : toolCalls,
+        reasoning_details: parser.reasoningDetails.length === 0 ? undefined : parser.reasoningDetails
+      }),
+      finish_reason: parser.finishReason ?? null,
+      logprobs: parser.logprobs
+    })],
+    usage: parser.usage
+  }))
 }
 
 export const finish = (parser: StreamParser, at: Time.EpochMillis): Response.Response => {
   const toolCalls = [...parser.toolCalls.entries()]
     .toSorted(([a], [b]) => a - b)
-    .flatMap(([, slot]) => Option.toArray(toolCallWire(slot)))
+    .flatMap(([, slot]) => Option.toArray(toolCallWire(slot, false)))
 
   const message = Wire.compact<Schema.JsonObject>({
     role: "assistant",

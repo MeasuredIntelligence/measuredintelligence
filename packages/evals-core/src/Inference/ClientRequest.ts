@@ -77,6 +77,7 @@ export const Event = Schema.TaggedUnion({
   },
   Failed: {
     error: ChatCompletions.ErrorBody,
+    status: Schema.optional(ObservedResponse.Status),
     busy: Schema.optional(ObservedResponse.Busy),
     exceeded: Schema.optional(ChatCompletions.ContextExceeded)
   },
