@@ -54,11 +54,22 @@ export class Traces extends HttpApiGroup.make("traces")
       description:
         "Deletes one trace, by its `tr_…` id, or every production trace that served an end user (`workload` " +
         "keeps one workload's), whole: its messages, tools, replies, calls, labels and end user. A trace a taskset or " +
-        "a run holds isn't deleted, and is answered with what holds it; an eval's trace is always held, by its run. " +
-        "One still being recorded isn't deleted either, until it settles, usually a few minutes after its last turn. " +
-        "Its rows go at once, and what is stored beside them within about a minute. At most 1,000 traces are " +
-        "deleted a call: `more` says to call again. `preview` deletes nothing, and answers what " +
-        "would be deleted."
+        "a run holds is kept, as is one still being recorded; at most 1,000 traces are deleted a call. With " +
+        "`preview: true`, deletes nothing and answers what would be deleted and what would be kept. Records become " +
+        "inaccessible at commit and body removal is retried in the background."
+    })),
+    HttpApiEndpoint.post("erase", "/traces/erasures", {
+      params: InOrg.fields,
+      payload: Retention.Erase,
+      success: Retention.Erasure,
+      error: [TraceReading.NotFound, WorkloadNotFound, Retention.Conflict]
+    }).annotateMerge(OpenApi.annotations({
+      summary: "Preview or confirm erasure of held traces and derived copies",
+      description:
+        "Covers the full selection including traces held by tasksets, replay runs, rescores and offline sessions " +
+        "across workloads. Send `_tag: \"Preview\"` to inspect the affected records and receive a confirmation digest, " +
+        "then send `_tag: \"Confirm\"` with the same selection and digest to erase them. Records become inaccessible " +
+        "at commit and body removal is retried in the background."
     }))
   )
   .middleware(Authorization)

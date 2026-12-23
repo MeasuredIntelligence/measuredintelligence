@@ -16,6 +16,7 @@ import * as Pricing from "../Billing/Pricing.ts"
 import { Bytes, ModelId, NodeId, PromptId, RunId, ScorerName, TasksetAddress, WorkloadName } from "../Ids.ts"
 import * as Labels from "../Label/Labels.ts"
 import * as Paging from "../Paging.ts"
+import * as Retention from "../Trace/Retention.ts"
 import * as TraceReading from "../Trace/TraceReading.ts"
 import * as TraceRecording from "../Trace/TraceRecording.ts"
 import * as OfflineReport from "./OfflineReport.ts"
@@ -66,6 +67,7 @@ const Planned = Schema.Struct({
 export type Planned = typeof Planned.Type
 
 export const Run = Schema.Struct({
+  lastErasure: Schema.optional(Retention.Change),
   id: RunId,
   kind: Taskset.Kind.annotate({
     description:

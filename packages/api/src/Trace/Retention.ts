@@ -1,5 +1,6 @@
+import { Time } from "@measuredintelligence/evals-core/schemas"
 import { Schema } from "effect"
-import { EndUserId, RunId, TasksetAddress, WorkloadName } from "../Ids.ts"
+import { EndUserId, Hex128, RunId, TasksetAddress, WorkloadName } from "../Ids.ts"
 import * as TraceRecording from "./TraceRecording.ts"
 
 export const Evictable = Schema.Struct({
@@ -23,6 +24,61 @@ export const Selection = Schema.Union([
 ]).annotate({ identifier: "TraceSelection" })
 
 export type Selection = typeof Selection.Type
+
+export const Change = Schema.Struct({
+  at: Time.EpochMillis,
+  removed: Schema.Int.annotateKey({ description: "How many records the latest explicit erasure removed." })
+}).annotate({ identifier: "TraceErasureChange" })
+
+export type Change = typeof Change.Type
+
+export const Digest = Hex128.pipe(Schema.brand("ErasureDigest")).annotate({ identifier: "TraceErasureDigest" })
+
+export type Digest = typeof Digest.Type
+
+export const Impact = Schema.Struct({
+  digest: Digest,
+  tasksets: Schema.Array(Schema.Struct({ taskset: TasksetAddress, branches: Schema.Int, revisions: Schema.Int })),
+  runs: Schema.Array(Schema.Struct({
+    run: RunId,
+    branches: Schema.optional(Schema.Int).annotateKey({
+      description: "Branches removed from a prompt-filtered run's taskset total, including branches it skipped."
+    }),
+    trials: Schema.Int,
+    sessions: Schema.Int,
+    attempts: Schema.Int,
+    judges: Schema.Int
+  }))
+}).annotate({ identifier: "TraceErasureImpact" })
+
+export type Impact = typeof Impact.Type
+
+export class Conflict extends Schema.TaggedError<Conflict>()("TraceErasureConflict", {
+  reason: Schema.Literals(["Changed", "RolloutPending", "Unresolved", "Unsupported"])
+}, {
+  httpApiStatus: 409,
+  description:
+    "The preview changed, erasure rollout is not ready, or some copies cannot be verified. Nothing was erased."
+}) {}
+
+export const Erase = Schema.TaggedUnion({
+  Preview: { select: Selection },
+  Confirm: {
+    select: Selection,
+    digest: Digest.annotateKey({ description: "The digest from a preview of the same selection." })
+  }
+}).annotate({ identifier: "EraseTraces" })
+
+export type Erase = typeof Erase.Type
+
+export const Erasure = Schema.Struct({
+  deleted: Schema.Array(TraceRecording.PublicId).annotateKey({
+    description: "Every trace selected for erasure."
+  }),
+  impact: Impact
+}).annotate({ identifier: "TraceErasure" })
+
+export type Erasure = typeof Erasure.Type
 
 export const Delete = Schema.Struct({
   select: Selection,

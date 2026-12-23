@@ -2,6 +2,7 @@ import { Env, ReplayTurn, Time } from "@measuredintelligence/evals-core/schemas"
 import { Schema } from "effect"
 import { Actor, ScenarioId, TaskKey, TasksetAddress, TasksetId, TasksetName, WorkloadName } from "../Ids.ts"
 import * as Paging from "../Paging.ts"
+import * as Retention from "../Trace/Retention.ts"
 import * as TraceReading from "../Trace/TraceReading.ts"
 import * as TraceRecording from "../Trace/TraceRecording.ts"
 
@@ -33,12 +34,13 @@ export type Kind = typeof Kind.Type
 const Tally = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
 export const Taskset = Schema.Struct({
+  lastErasure: Schema.optional(Retention.Change),
   id: TasksetId,
   workload: WorkloadName,
   name: TasksetName,
   kind: Kind,
   size: Tally.annotateKey({
-    description: "How many tasks it holds: a replay taskset's traces' branches, fixed when it was created; an " +
+    description: "How many tasks it holds: a replay taskset's branches after any explicit erasures, or an " +
       "offline taskset's scenarios, each one a run of it reported. Read them a page at a time with " +
       "`GET /workloads/:workload/tasksets/:taskset/tasks`."
   }),

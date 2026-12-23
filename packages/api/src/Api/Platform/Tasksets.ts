@@ -39,7 +39,8 @@ export class Tasksets extends HttpApiGroup.make("tasksets")
       summary: "Create a replay taskset",
       description:
         "Of the workload's recorded traces, each `tr_…` (its latest branch) or `tr_…:<node>`. The branches " +
-        "are fixed when it is created, and the set never changes afterwards. Answers with the taskset and its " +
+        "are fixed at creation. Explicitly erasing a held trace removes its branches from the taskset. " +
+        "Answers with the taskset and its " +
         "tasks. An offline taskset is created by the first run a suite opens of it, through the report API."
     })),
     HttpApiEndpoint.get("listAll", "/tasksets", {
@@ -164,8 +165,7 @@ export class Tasksets extends HttpApiGroup.make("tasksets")
   .prefix("/api/orgs/:org")
   .annotateMerge(OpenApi.annotations({
     title: "Tasksets",
-    description: "A workload's named sets of tasks: replay tasksets, frozen, hand-picked selections of its recorded " +
-      "traces to score models on, each with its own versioned scoring config; and offline tasksets, a suite's " +
-      "scenarios, which the suite runs and scores itself and reports"
+    description: "Replay tasksets select recorded branches of a workload and version the scoring config. " +
+      "Offline tasksets collect scenarios that a suite runs, scores and reports."
   }))
 {}
