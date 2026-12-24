@@ -41,6 +41,19 @@ export const WarningReason = Schema.Literals([
 
 export type WarningReason = typeof WarningReason.Type
 
+export const warningDescriptions: Record<WarningReason, string> = {
+  mixedSystem: "Examples in the same split use more than one system prompt.",
+  multipleSystems: "One or more examples include multiple system messages.",
+  undeclaredTool: "An assistant turn calls a tool not declared in the example's tools list.",
+  argumentsOffSchema: "Tool call arguments do not match the declared tool parameter schema.",
+  uncheckedSchema: "A declared tool parameter schema could not be compiled for validation.",
+  missingLabels: "One or more examples have no labels.",
+  longExample: "One or more examples exceed the long-example token threshold (~16k tokens).",
+  editedTarget: "One or more trained assistant turns were manually edited.",
+  unknownSource: "One or more examples came from files without a verified workspace trace source.",
+  limitedVariety: "A split has very few distinct groups or heavy repetition within groups."
+}
+
 const Warning = Schema.Struct({
   reason: WarningReason,
   groups: Schema.Array(GroupKey)
@@ -51,6 +64,14 @@ export const OverlapReason = Schema.Literals(["source", "canonical", "prompt", "
 })
 
 export type OverlapReason = typeof OverlapReason.Type
+
+export const overlapDescriptions: Record<OverlapReason, string> = {
+  source: "same source trace",
+  canonical: "same canonical eval trace",
+  prompt: "shared prompt prefix",
+  session: "same session",
+  scenario: "same scenario"
+}
 
 export const OverlapGroup = Schema.Struct({
   group: GroupKey,

@@ -137,6 +137,24 @@ export const Rejection = Example.Issue.mapFields(Struct.assign({
 
 export type Rejection = typeof Rejection.Type
 
+export const rejectionDescriptions: Record<Rejection["reason"], string> = {
+  invalidPatch: "Patch could not be applied cleanly to the target example.",
+  noTarget: "No assistant turns were selected for training.",
+  missingTarget: "A selected training index is out of range for the messages array.",
+  notAssistant: "A selected training index does not point to an assistant message.",
+  duplicateTarget: "A training index appears more than once.",
+  emptyTarget: "A selected assistant turn has neither text content nor tool calls.",
+  failedTarget: "A selected model turn failed with an error; edit the reply before saving.",
+  unfinishedTarget: "A selected model turn did not finish cleanly; edit the reply before saving.",
+  invalidArguments: "A tool call has empty, malformed, or non-object JSON arguments.",
+  orphanResult: "A tool message does not match any preceding assistant tool_call_id.",
+  splitConflict: "Requested split conflicts with another example in the same group.",
+  invalidInput: "Row does not match the Example input schema.",
+  sourceUnavailable: "Referenced workspace trace is missing, erased, or not ready.",
+  targetConflict: "This target is already claimed by another example in the dataset.",
+  resentTarget: "A selected turn was resent after an earlier edit; edit the reply before saving."
+}
+
 export const OfflineFilter = Schema.TaggedUnion({
   Passed: {},
   Reward: { check: ScorerName, minScore: Score.Score },
@@ -285,6 +303,7 @@ export const ExampleSummary = Schema.Struct({
   ...SavedFields,
   targets: Check.Count,
   origin: Check.OriginKind,
+  source: Schema.optional(TraceRecording.PublicId),
   createdAt: Time.EpochMillis,
   updatedAt: Time.EpochMillis
 }).annotate({ identifier: "DatasetExampleSummary" })
@@ -295,10 +314,16 @@ export const ExamplePage = Paging.page("DatasetExamplePage", ExampleSummary, Exa
 
 export type ExamplePage = typeof ExamplePage.Type
 
+export const GroupFilter = Schema.Union([Check.GroupKey, Example.Group]).annotate({
+  identifier: "DatasetGroupFilter"
+})
+
+export type GroupFilter = typeof GroupFilter.Type
+
 export const ExamplesQuery = Schema.Struct({
   version: Schema.optional(VersionParam),
   split: Schema.optional(Example.Split),
-  group: Schema.optional(Check.GroupKey),
+  group: Schema.optional(GroupFilter),
   cursor: Schema.optional(ExampleId)
 }).annotate({ identifier: "DatasetExamplesQuery" })
 
@@ -306,6 +331,7 @@ export type ExamplesQuery = typeof ExamplesQuery.Type
 
 export const ExampleDetail = Schema.Struct({
   ...RevisionMeta,
+  groupKey: Schema.optional(Check.GroupKey),
   example: Example.Example,
   removedAt: Schema.optional(Time.EpochMillis)
 }).annotate({ identifier: "DatasetExampleDetail" })
@@ -385,6 +411,19 @@ export const ExportPage = Schema.Struct({
 }).annotate({ identifier: "DatasetExportPage" })
 
 export type ExportPage = typeof ExportPage.Type
+
+export const ExportManifest = Schema.Struct({
+  dataset: DatasetAddress,
+  version: Version,
+  digest: Digest,
+  splits: SplitCounts,
+  files: Schema.Record(Example.Split, Schema.String),
+  protected: Schema.Array(TasksetAddress),
+  erasures: Schema.Array(ErasureRecord),
+  exportedAt: Time.EpochMillis
+}).annotate({ identifier: "DatasetExportManifest" })
+
+export type ExportManifest = typeof ExportManifest.Type
 
 export class NotFound extends Schema.TaggedError<NotFound>()("DatasetNotFound", {
   dataset: DatasetAddress
