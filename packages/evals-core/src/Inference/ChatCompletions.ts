@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Option, Predicate, Record, type Result, Schema, Stream } from "effect"
+import { Array as Arr, BigDecimal, Match, Option, Predicate, Record, type Result, Schema, Stream } from "effect"
 import { ModelName } from "../Ids.ts"
 import * as Time from "../Time.ts"
 import { Name as ToolName } from "../Verifiers/Tool.ts"
@@ -90,7 +90,7 @@ export type ToolDescription = typeof ToolDescription.Type
 export const FunctionDefinition = Wire.loose({
   name: ToolName,
   description: Schema.optionalKey(ToolDescription),
-  parameters: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  parameters: Schema.optionalKey(Schema.JsonObject),
   strict: Schema.optionalKey(Schema.NullOr(Schema.Boolean))
 }).annotate({ identifier: "ChatCompletionsFunctionDefinition" })
 
@@ -348,11 +348,32 @@ export const decodeCompletion: (body: string) => Option.Option<Completion> = Wir
 
 export const decodeChunk: (data: string) => Option.Option<Chunk> = WireJson.decodeOption(Chunk)
 
-// oxlint-disable-next-line ambral/no-json-codec-alias -- function.arguments is JSON text inside a Chat Completions message, which the mirror keeps as the string it was sent
-const parseArguments = Schema.decodeResult(Schema.fromJsonString(Schema.Json))
+const exactNumber = (_key: string, value: Schema.Json, context: { readonly source?: string } = {}) => {
+  if (!Predicate.isNumber(value)) return value
 
-export const decodeArguments = (args: Arguments): Result.Result<Schema.Json, Schema.SchemaError> =>
-  parseArguments(args === "" ? "{}" : args)
+  const original = Option.flatMap(Option.fromUndefinedOr(context.source), BigDecimal.fromString)
+  const same = Option.zipWith(original, BigDecimal.fromNumber(value), BigDecimal.equals)
+
+  if (Object.is(value, -0) || !Option.contains(same, true)) {
+    throw new RangeError("A tool argument would change when encoded as a JSON number")
+  }
+
+  return value
+}
+
+const argumentDecoder = (options: { readonly reviver?: typeof exactNumber }) =>
+  // oxlint-disable-next-line ambral/no-json-codec-alias -- function.arguments is JSON text inside a Chat Completions message, which the mirror keeps as the string it was sent
+  Schema.decodeResult(Schema.fromJsonString(Schema.Json, options))
+
+const argumentDecoders = {
+  standard: argumentDecoder({}),
+  exact: argumentDecoder({ reviver: exactNumber })
+}
+
+export const decodeArguments = (
+  args: Arguments,
+  numbers: keyof typeof argumentDecoders = "standard"
+): Result.Result<Schema.Json, Schema.SchemaError> => argumentDecoders[numbers](args === "" ? "{}" : args)
 
 export const Owner = Schema.String.pipe(Schema.brand("ChatCompletionsModelOwner")).annotate({
   identifier: "ChatCompletionsModelOwner"

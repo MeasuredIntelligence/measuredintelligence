@@ -660,7 +660,7 @@ describe("Env.EnvConfig's documentation", () => {
       const filled = Schema.decodeUnknownSync(field)({})
       const encoded: unknown = Schema.encodeUnknownSync(field)(filled)[name]
 
-      const whole = Predicate.isObject(encoded) && !Array.isArray(encoded) && Object.keys(encoded).length > 0
+      const whole = Predicate.isObject(encoded) && Object.keys(encoded).length > 0
       const written = whole ? "{}" : Formatter.format(encoded)
       const same = !whole || Equal.equals(Schema.decodeUnknownSync(field)({ [name]: {} }), filled)
 

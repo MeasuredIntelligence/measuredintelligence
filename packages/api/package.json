@@ -27,6 +27,7 @@
     "./Api/CliVersion": "./src/Api/CliVersion.ts",
     "./Api/Database": "./src/Api/Database.ts",
     "./Api/Platform/Capture": "./src/Api/Platform/Capture.ts",
+    "./Api/Platform/Datasets": "./src/Api/Platform/Datasets.ts",
     "./Api/Platform/Export": "./src/Api/Platform/Export.ts",
     "./Api/Platform/Keys": "./src/Api/Platform/Keys.ts",
     "./Api/Platform/Models": "./src/Api/Platform/Models.ts",
@@ -44,6 +45,8 @@
     "./Auth/OAuth": "./src/Auth/OAuth.ts",
     "./Auth/RequesterLocation": "./src/Auth/RequesterLocation.ts",
     "./Billing/Pricing": "./src/Billing/Pricing.ts",
+    "./Dataset/Check": "./src/Dataset/Check.ts",
+    "./Dataset/Dataset": "./src/Dataset/Dataset.ts",
     "./Identity/IdentityMirror": "./src/Identity/IdentityMirror.ts",
     "./Inference/Inference": "./src/Inference/Inference.ts",
     "./Inference/RequestAnalytics": "./src/Inference/RequestAnalytics.ts",
@@ -82,6 +85,7 @@
     "./internal/*": null
   },
   "dependencies": {
+    "@measuredintelligence/datasets-core": "workspace:*",
     "@measuredintelligence/evals-core": "workspace:*",
     "effect": "4.2.1"
   },

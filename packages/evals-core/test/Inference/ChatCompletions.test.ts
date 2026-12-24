@@ -1,6 +1,14 @@
 import { describe, expect, it } from "@effect/vitest"
-import { ChatCompletions, ClientRequest, EventStream, Ids, Messages, Tokens } from "@measuredintelligence/evals-core"
-import { Effect, Match, Option, Predicate, Result, Schema, Stream } from "effect"
+import {
+  ChatCompletions,
+  ClientRequest,
+  EventStream,
+  Ids,
+  Messages,
+  Tokens,
+  Wire
+} from "@measuredintelligence/evals-core"
+import { Effect, Match, Option, Result, Schema, Stream } from "effect"
 
 const getOrder = {
   type: "function",
@@ -161,13 +169,10 @@ describe("ChatCompletions.Request", () => {
   })
 })
 
-const isJsonObject = (value: Schema.Json): value is { readonly [key: string]: Schema.Json } =>
-  Predicate.isObject(value) && !Array.isArray(value)
-
 const withoutVendorKeys = (value: Schema.Json): Schema.Json => {
   if (Array.isArray(value)) return value.map(withoutVendorKeys)
 
-  if (!isJsonObject(value)) return value
+  if (!Wire.isJsonObject(value)) return value
 
   return Object.fromEntries(
     Object.entries(value).flatMap(([key, item]) =>

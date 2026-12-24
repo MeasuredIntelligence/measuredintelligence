@@ -1,4 +1,6 @@
 import { Ids as EvalsIds } from "@measuredintelligence/evals-core/schemas"
+import { Schema } from "effect"
+import { ResourceName, WorkloadPath } from "./workloadPath.ts"
 
 export * from "./callerIds.ts"
 
@@ -50,23 +52,29 @@ export const WorkloadId = EvalsIds.WorkloadId
 
 export type WorkloadId = EvalsIds.WorkloadId
 
-export const WORKLOAD_NAME_MAX_LENGTH = EvalsIds.WORKLOAD_NAME_MAX_LENGTH
+export const WORKLOAD_NAME_MAX_LENGTH = EvalsIds.NAME_MAX_LENGTH
 
-export const WorkloadName = EvalsIds.WorkloadName
+export const WorkloadName = ResourceName.pipe(Schema.brand("WorkloadName")).annotate({ identifier: "WorkloadName" })
 
-export type WorkloadName = EvalsIds.WorkloadName
+export type WorkloadName = typeof WorkloadName.Type
 
 export const SessionId = EvalsIds.SessionId
 
 export type SessionId = EvalsIds.SessionId
 
-export const TasksetName = EvalsIds.TasksetName
+export const TasksetName = ResourceName.pipe(Schema.brand("TasksetName")).annotate({ identifier: "TasksetName" })
 
-export type TasksetName = EvalsIds.TasksetName
+export type TasksetName = typeof TasksetName.Type
 
-export const TasksetAddress = EvalsIds.TasksetAddress
+export const TasksetAddress = WorkloadPath.pipe(
+  Schema.decodeTo(
+    Schema.Struct({ workload: WorkloadName, taskset: TasksetName }).pipe(
+      Schema.encodeKeys({ taskset: "name" })
+    )
+  )
+).annotate({ identifier: "TasksetAddress" })
 
-export type TasksetAddress = EvalsIds.TasksetAddress
+export type TasksetAddress = typeof TasksetAddress.Type
 
 export const ScenarioId = EvalsIds.ScenarioId
 

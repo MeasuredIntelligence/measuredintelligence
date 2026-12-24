@@ -11,7 +11,7 @@ import * as Message from "../internal/verifiersMessage.ts"
 import { Usage } from "../internal/verifiersUsage.ts"
 import * as Wire from "../Wire.ts"
 
-const JudgeRequest = Schema.Record(Schema.String, Schema.Json).annotate({
+const JudgeRequest = Schema.JsonObject.annotate({
   identifier: "JudgeRequest",
   description:
     "What the judge asked, as it recorded it. Measured Intelligence's judges record `model`, the judge's catalog model, " +

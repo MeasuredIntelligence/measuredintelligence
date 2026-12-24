@@ -53,7 +53,7 @@ export const Tool = Wire.loose({
   type: Schema.optionalKey(Schema.String),
   name: Schema.optionalKey(ToolName),
   description: Schema.optionalKey(ToolDescription),
-  input_schema: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json))
+  input_schema: Schema.optionalKey(Schema.JsonObject)
 }).annotate({ identifier: "MessagesTool" })
 
 export type Tool = typeof Tool.Type

@@ -19,7 +19,7 @@ const Export = Schema.Struct({
     scores: ReplayEnv.EpisodeScores,
     trajectory_call: Schema.NullOr(JudgeCall.JudgeCall),
     errors: Schema.NullOr(Schema.NonEmptyArray(ModelCall.Error)),
-    episode: Schema.Record(Schema.String, Schema.Json)
+    episode: Schema.JsonObject
   }))
 })
 

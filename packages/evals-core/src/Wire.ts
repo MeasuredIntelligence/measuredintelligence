@@ -33,7 +33,7 @@ export const isJsonObject = (value: Schema.Json | undefined): value is Schema.Js
 export const canonicalJson = (value: Schema.Json): string => PythonJson.dumps(PythonJson.fromJson(value))
 
 export const loose = <const Fields extends Schema.Struct.Fields>(fields: Fields) =>
-  Schema.StructWithRest(Schema.Struct(fields), [Schema.Record(Schema.String, Schema.Json)])
+  Schema.StructWithRest(Schema.Struct(fields), [Schema.JsonObject])
 
 export interface Undeclared {
   readonly path: string

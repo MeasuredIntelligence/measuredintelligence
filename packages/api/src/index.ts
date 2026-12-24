@@ -24,6 +24,10 @@ export * as RequesterLocation from "./Auth/RequesterLocation.ts"
 
 export * as Pricing from "./Billing/Pricing.ts"
 
+export * as DatasetCheck from "./Dataset/Check.ts"
+
+export * as Dataset from "./Dataset/Dataset.ts"
+
 export * as Errors from "./Errors.ts"
 
 export * as IdentityMirror from "./Identity/IdentityMirror.ts"

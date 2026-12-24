@@ -4,7 +4,7 @@ Thank you for contributing to Measured Intelligence.
 
 ## Prerequisites
 
-- [Bun](https://bun.sh/) matching the version in `package.json` (`1.3.12`)
+- [Bun](https://bun.sh/) matching the `packageManager` version in `package.json`
 - [Node.js](https://nodejs.org/) 22 or later
 - [uv](https://docs.astral.sh/uv/) for Python SDK development (Python 3.10+)
 
@@ -25,7 +25,7 @@ uv sync --frozen
 
 ## Running checks, formatting, and tests
 
-### TypeScript packages (`packages/evals-core`, `packages/api`, `packages/sdk`)
+### TypeScript packages (`packages/evals-core`, `packages/datasets-core`, `packages/api`, `packages/sdk`)
 
 ```sh
 bun run check

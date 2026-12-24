@@ -7,7 +7,7 @@ export const Sampling = Schema.StructWithRest(
     reasoning_effort: Schema.optionalKey(Schema.NullOr(Schema.String)),
     max_tokens: Schema.optionalKey(Schema.NullOr(Schema.Int))
   }),
-  [Schema.Record(Schema.String, Schema.Json)]
+  [Schema.JsonObject]
 ).annotate({ identifier: "Sampling" })
 
 export type Sampling = typeof Sampling.Type

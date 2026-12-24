@@ -1,6 +1,7 @@
 import type { Array as Arr } from "effect"
 import { HttpApi, type HttpApiGroup, OpenApi } from "effect/http-api"
 import { CaptureGroup } from "./Platform/Capture.ts"
+import { Datasets } from "./Platform/Datasets.ts"
 import { Export } from "./Platform/Export.ts"
 import { Keys } from "./Platform/Keys.ts"
 import { Models } from "./Platform/Models.ts"
@@ -32,6 +33,7 @@ export class CliApi extends /* @__PURE__ */ platform(
   Traces,
   Models,
   Tasksets,
+  Datasets,
   Prompts,
   Runs,
   Export,

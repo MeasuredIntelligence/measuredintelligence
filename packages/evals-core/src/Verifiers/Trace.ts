@@ -35,23 +35,23 @@ const TimeoutConfig = Schema.Struct({
 }).annotate({ identifier: "TimeoutConfig" })
 
 const AgentConfig = Schema.Struct({
-  harness: Schema.optionalKey(Schema.NullOr(Schema.Record(Schema.String, Schema.Json))),
-  runtime: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  harness: Schema.optionalKey(Schema.NullOr(Schema.JsonObject)),
+  runtime: Schema.optionalKey(Schema.JsonObject),
   model: Schema.optionalKey(Schema.NullOr(Schema.String)),
-  client: Schema.optionalKey(Schema.NullOr(Schema.Record(Schema.String, Schema.Json))),
+  client: Schema.optionalKey(Schema.NullOr(Schema.JsonObject)),
   sampling: Schema.optionalKey(Schema.NullOr(Sampling)),
   max_turns: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   max_input_tokens: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   max_output_tokens: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   max_total_tokens: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   timeout: Schema.optionalKey(TimeoutConfig),
-  retries: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  retries: Schema.optionalKey(Schema.JsonObject),
   network_notice: Schema.optionalKey(Schema.Boolean)
 }).annotate({ identifier: "AgentConfig" })
 
 const AgentInfo = Schema.Struct({
   config: AgentConfig,
-  runtime: Schema.optionalKey(Schema.NullOr(Schema.Record(Schema.String, Schema.Json))),
+  runtime: Schema.optionalKey(Schema.NullOr(Schema.JsonObject)),
   name: Schema.optionalKey(Schema.String),
   trainable: Schema.optionalKey(Schema.Boolean)
 }).annotate({ identifier: "AgentInfo" })
@@ -106,7 +106,7 @@ export const Trace = Schema.Struct({
   response_rewrites: Schema.optionalKey(Schema.Array(InterceptRecord)),
   rewards: Schema.optionalKey(Rewards),
   metrics: Schema.optionalKey(Metrics),
-  info: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  info: Schema.optionalKey(Schema.JsonObject),
   root_reply: Schema.optionalKey(Schema.NullOr(Schema.String)),
   extra_usage: Schema.optionalKey(Schema.Array(Usage)),
   is_completed: Schema.optionalKey(Schema.Boolean),

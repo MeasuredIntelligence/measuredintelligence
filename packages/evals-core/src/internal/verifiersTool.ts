@@ -15,10 +15,10 @@ export const Tool = Schema.StructWithRest(
     name: Name,
     namespace: Schema.optionalKey(Schema.NullOr(Schema.String)),
     description: Schema.optionalKey(Schema.String),
-    parameters: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+    parameters: Schema.optionalKey(Schema.JsonObject),
     strict: Schema.optionalKey(Schema.NullOr(Schema.Boolean))
   }),
-  [Schema.Record(Schema.String, Schema.Json)]
+  [Schema.JsonObject]
 ).annotate({ identifier: "Tool" })
 
 export type Tool = typeof Tool.Type

@@ -1,5 +1,5 @@
 import { JudgeCall, ReplayConfig, Score, Trace } from "@measuredintelligence/evals-core/schemas"
-import { Schema, Struct } from "effect"
+import { Schema, SchemaTransformation, Struct } from "effect"
 import * as Pricing from "../Billing/Pricing.ts"
 import { ModelId, RunId, ScorerName, SessionId, WorkloadName } from "../Ids.ts"
 import * as Paging from "../Paging.ts"
@@ -193,3 +193,27 @@ export const RepeatDetail = Schema.Struct({
 }).annotate({ identifier: "OfflineRunRepeatDetail" })
 
 export type RepeatDetail = typeof RepeatDetail.Type
+
+export const ReplyRef = Schema.String.check(
+  Schema.isPattern(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.tr_[0-9a-f]{16}(?::[0-9]+)?$/
+  )
+).pipe(
+  Schema.decodeTo(
+    Schema.Struct({ run: RunId, branch: TraceReading.Ref }),
+    SchemaTransformation.transform({
+      decode: (text) => {
+        const dot = text.indexOf(".")
+
+        return { run: text.slice(0, dot), branch: text.slice(dot + 1) }
+      },
+      encode: ({ branch, run }) => `${run}.${branch}`
+    })
+  )
+).annotate({ identifier: "OfflineRunReplyRef" })
+
+export type ReplyRef = typeof ReplyRef.Type
+
+export class ReplyNotFound extends Schema.TaggedError<ReplyNotFound>()("OfflineRunReplyNotFound", {
+  reply: ReplyRef
+}, { httpApiStatus: 404 }) {}

@@ -39,6 +39,8 @@ import * as Scorers from "./Scorers.ts"
 import * as Trajectory from "./Trajectory.ts"
 import * as TrialSink from "./TrialSink.ts"
 
+export type { SubjectKind } from "../internal/scoringFields.ts"
+
 export * from "./ReplayConfig.ts"
 
 const samplingOf = (effort: Settings.Effort | null): Option.Option<Sampling.Sampling> =>
@@ -147,7 +149,7 @@ const Attempt = Schema.Struct({
   checked: Schema.optional(AnswerCheck.Checked)
 }).annotate({ identifier: "ReplayEnvAttempt" })
 
-type Attempt = typeof Attempt.Type
+export type Attempt = typeof Attempt.Type
 
 export const Outcome = Schema.Struct({
   attempts: Schema.Array(Attempt),
@@ -160,6 +162,9 @@ export const Outcome = Schema.Struct({
 }).annotate({ identifier: "ReplayEnvOutcome" })
 
 export type Outcome = typeof Outcome.Type
+
+export const fails = ({ errors, refused }: Pick<Outcome, "errors" | "refused">): boolean =>
+  Option.isSome(Option.fromUndefinedOr(errors)) && Option.isNone(Option.fromUndefinedOr(refused))
 
 export const replayedNothing = ({ attempts, errors, unreplied }: Outcome): boolean =>
   attempts.length === 0 && unreplied === undefined && errors === undefined

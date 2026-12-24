@@ -195,13 +195,14 @@ describe("the SDK's bundle", () => {
       "holds none of evals-core's replay engine or core's SQL: changing ReplayEnv, Scorers, ModelClient or Run leaves it as it is, and OfflineReport and Score don't",
       () =>
         Effect.gen(function*() {
-          const [bundle, replayEnv, scorers, modelClient, coreRun, offlineReport, score] = yield* Effect.all(
+          const [bundle, replayEnv, scorers, modelClient, coreRun, datasets, offlineReport, score] = yield* Effect.all(
             [
               bundleWith(undefined),
               bundleWith("evals-core/src/Scoring/ReplayEnv.ts"),
               bundleWith("evals-core/src/Scoring/Scorers.ts"),
               bundleWith("evals-core/src/Inference/ModelClient.ts"),
               bundleWith("core/src/Scoring/Run.ts"),
+              bundleWith("datasets-core/src/Replay/Replay.ts"),
               bundleWith("api/src/Scoring/OfflineReport.ts"),
               bundleWith("evals-core/src/Scoring/Score.ts")
             ],
@@ -212,6 +213,7 @@ describe("the SDK's bundle", () => {
           expect(scorers === bundle, "a change to Scorers changed the bundle").toBe(true)
           expect(modelClient === bundle, "a change to ModelClient changed the bundle").toBe(true)
           expect(coreRun === bundle, "a change to core's Run changed the bundle").toBe(true)
+          expect(datasets === bundle, "a change to datasets-core changed the bundle").toBe(true)
           expect(offlineReport === bundle, "a change to OfflineReport left the bundle as it was").toBe(false)
           expect(score === bundle, "a change to Score left the bundle as it was").toBe(false)
           expect(bundle).not.toContain("@measuredintelligence/core")

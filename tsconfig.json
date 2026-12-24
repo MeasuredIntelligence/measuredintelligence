@@ -5,6 +5,8 @@
     { "path": "packages/evals-core" },
     { "path": "packages/evals-core/test" },
     { "path": "packages/evals-core/test/fixtures" },
+    { "path": "packages/datasets-core" },
+    { "path": "packages/datasets-core/test" },
     { "path": "packages/api" },
     { "path": "packages/api/test" },
     { "path": "packages/sdk" },

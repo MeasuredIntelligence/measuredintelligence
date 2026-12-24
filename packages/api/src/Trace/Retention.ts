@@ -1,6 +1,6 @@
 import { Time } from "@measuredintelligence/evals-core/schemas"
 import { Schema } from "effect"
-import { EndUserId, Hex128, RunId, TasksetAddress, WorkloadName } from "../Ids.ts"
+import { DatasetAddress, DatasetVersion, EndUserId, Hex128, RunId, TasksetAddress, WorkloadName } from "../Ids.ts"
 import * as TraceRecording from "./TraceRecording.ts"
 
 export const Evictable = Schema.Struct({
@@ -36,6 +36,18 @@ export const Digest = Hex128.pipe(Schema.brand("ErasureDigest")).annotate({ iden
 
 export type Digest = typeof Digest.Type
 
+export const DatasetImpact = Schema.Struct({
+  dataset: DatasetAddress,
+  examples: Schema.Int,
+  revisions: Schema.Int,
+  versions: Schema.Array(Schema.Struct({
+    version: DatasetVersion,
+    removed: Schema.Int
+  }))
+}).annotate({ identifier: "TraceErasureDatasetImpact" })
+
+export type DatasetImpact = typeof DatasetImpact.Type
+
 export const Impact = Schema.Struct({
   digest: Digest,
   tasksets: Schema.Array(Schema.Struct({ taskset: TasksetAddress, branches: Schema.Int, revisions: Schema.Int })),
@@ -48,7 +60,8 @@ export const Impact = Schema.Struct({
     sessions: Schema.Int,
     attempts: Schema.Int,
     judges: Schema.Int
-  }))
+  })),
+  datasets: Schema.optional(Schema.Array(DatasetImpact))
 }).annotate({ identifier: "TraceErasureImpact" })
 
 export type Impact = typeof Impact.Type

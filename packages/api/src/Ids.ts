@@ -1,6 +1,8 @@
+import { Ids as EvalsIds } from "@measuredintelligence/evals-core/schemas"
 import { Match, Schema, SchemaTransformation } from "effect"
 import { ApiKeyId } from "./internal/callerIds.ts"
-import { ModelName } from "./internal/reportIds.ts"
+import { ModelName, WorkloadName } from "./internal/reportIds.ts"
+import { ResourceName, WorkloadPath } from "./internal/workloadPath.ts"
 
 export * from "./internal/reportIds.ts"
 
@@ -147,3 +149,29 @@ export const BodyHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)).
   .annotate({ identifier: "BodyHash" })
 
 export type BodyHash = typeof BodyHash.Type
+
+export const CompletionPointKey = EvalsIds.CompletionPointKey
+
+export type CompletionPointKey = EvalsIds.CompletionPointKey
+
+export const DatasetName = ResourceName.pipe(Schema.brand("DatasetName")).annotate({ identifier: "DatasetName" })
+
+export type DatasetName = typeof DatasetName.Type
+
+export const DatasetAddress = WorkloadPath.pipe(
+  Schema.decodeTo(
+    Schema.Struct({ workload: WorkloadName, dataset: DatasetName }).pipe(
+      Schema.encodeKeys({ dataset: "name" })
+    )
+  )
+).annotate({ identifier: "DatasetAddress" })
+
+export type DatasetAddress = typeof DatasetAddress.Type
+
+const MAX_INT32 = 2_147_483_647
+
+export const DatasetVersion = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(MAX_INT32))
+  .pipe(Schema.brand("DatasetVersion"))
+  .annotate({ identifier: "DatasetVersion" })
+
+export type DatasetVersion = typeof DatasetVersion.Type

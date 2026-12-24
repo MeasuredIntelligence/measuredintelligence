@@ -26,10 +26,10 @@
 
 ---
 
-Open-source shadow-replay engine, API contracts, and SDKs from
-[Measured Intelligence](https://measuredintelligence.ai). Turn live agent traces into reproducible evals, measure every
-model and prompt change, and upgrade production with proof. Inspect and run the same replay and scoring logic locally,
-or connect your own eval suites to Measured Intelligence.
+Open-source shadow-replay engine, SFT dataset primitives, API contracts, and SDKs from
+[Measured Intelligence](https://measuredintelligence.ai). Turn live agent traces into reproducible evals and training
+datasets, measure every model and prompt change, and upgrade production with proof. Inspect and run the same replay,
+scoring, and dataset-export logic locally, or connect your own eval suites to Measured Intelligence.
 
 ## Why shadow replay?
 
@@ -79,7 +79,7 @@ live tool execution.
 
 ## Measured Intelligence Cloud
 
-This repository holds the open-source replay engine, scoring logic, API contracts, and client SDKs.
+This repository holds the open-source replay engine, scoring logic, dataset primitives, API contracts, and client SDKs.
 [Measured Intelligence Cloud](https://measuredintelligence.ai) runs this same engine at scale and handles the
 infrastructure around it:
 
@@ -94,12 +94,13 @@ infrastructure around it:
 
 ## Packages
 
-| Package                             | Path                                           | Description                                                                                                                                                   |
-| ----------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@measuredintelligence/evals-core`  | [`packages/evals-core`](./packages/evals-core) | Shadow-replay and scoring engine, deterministic scorers, LLM-judge helpers, and trace/episode schemas (`Trace`, `Episode`, `TaskData`).                       |
-| `@measuredintelligence/api`         | [`packages/api`](./packages/api)               | HTTP API contracts, wire schemas, error types, and client helpers for Measured Intelligence APIs.                                                             |
-| `measuredintelligence` (TypeScript) | [`packages/sdk`](./packages/sdk)               | TypeScript SDK and Vitest integration for opening offline eval runs, propagating scenario headers to agents, reporting scores and verdicts, and closing runs. |
-| `measuredintelligence` (Python)     | [`python`](./python)                           | Python SDK, `measured-verifiers` launcher, and Harbor plugin (`measuredintelligence.evals.harbor:Report`).                                                    |
+| Package                               | Path                                                 | Description                                                                                                                                                   |
+| ------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@measuredintelligence/evals-core`    | [`packages/evals-core`](./packages/evals-core)       | Shadow-replay and scoring engine, deterministic scorers, LLM-judge helpers, and trace/episode schemas (`Trace`, `Episode`, `TaskData`).                       |
+| `@measuredintelligence/datasets-core` | [`packages/datasets-core`](./packages/datasets-core) | Portable SFT dataset primitives: replay turn selection, example validation and patching, and native/TRL/OpenAI `messages` export.                             |
+| `@measuredintelligence/api`           | [`packages/api`](./packages/api)                     | HTTP API contracts, wire schemas, error types, and client helpers for Measured Intelligence APIs.                                                             |
+| `measuredintelligence` (TypeScript)   | [`packages/sdk`](./packages/sdk)                     | TypeScript SDK and Vitest integration for opening offline eval runs, propagating scenario headers to agents, reporting scores and verdicts, and closing runs. |
+| `measuredintelligence` (Python)       | [`python`](./python)                                 | Python SDK, `measured-verifiers` launcher, and Harbor plugin (`measuredintelligence.evals.harbor:Report`).                                                    |
 
 ## Shadow replay quickstart
 

@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from "effect"
+import { Schema } from "effect"
 
 export const MODEL_MAX_LENGTH = 256
 
@@ -64,45 +64,15 @@ export const WorkloadId = Schema.NonEmptyString.check(Schema.isMaxLength(WORKLOA
 
 export type WorkloadId = typeof WorkloadId.Type
 
-export const WORKLOAD_NAME_MAX_LENGTH = 63
+export const NAME_MAX_LENGTH = 63
 
-export const NAME_PATTERN = new RegExp(`^[a-z0-9][a-z0-9._-]{0,${WORKLOAD_NAME_MAX_LENGTH - 1}}$`)
-
-export const WorkloadName = Schema.String.check(Schema.isPattern(NAME_PATTERN)).pipe(Schema.brand("WorkloadName"))
-  .annotate({
-    identifier: "WorkloadName"
-  })
-
-export type WorkloadName = typeof WorkloadName.Type
+export const NAME_PATTERN = new RegExp(`^[a-z0-9][a-z0-9._-]{0,${NAME_MAX_LENGTH - 1}}$`)
 
 export const SessionId = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{8,128}$/)).pipe(
   Schema.brand("SessionId")
 ).annotate({ identifier: "SessionId" })
 
 export type SessionId = typeof SessionId.Type
-
-export const TasksetName = Schema.String.check(Schema.isPattern(NAME_PATTERN)).pipe(Schema.brand("TasksetName"))
-  .annotate({
-    identifier: "TasksetName"
-  })
-
-export type TasksetName = typeof TasksetName.Type
-
-export const TasksetAddress = Schema.String.check(Schema.isPattern(/^[^/]+\/[^/]+$/)).pipe(
-  Schema.decodeTo(
-    Schema.Struct({ workload: WorkloadName, taskset: TasksetName }),
-    SchemaTransformation.transform({
-      decode: (text) => {
-        const [workload = "", taskset = ""] = text.split("/")
-
-        return { workload, taskset }
-      },
-      encode: ({ workload, taskset }) => `${workload}/${taskset}`
-    })
-  )
-).annotate({ identifier: "TasksetAddress" })
-
-export type TasksetAddress = typeof TasksetAddress.Type
 
 export const ScenarioId = Schema.NonEmptyString.check(Schema.isMaxLength(512)).pipe(Schema.brand("ScenarioId"))
   .annotate({ identifier: "ScenarioId" })

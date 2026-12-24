@@ -12,6 +12,8 @@ const repoRoot = path.join(packageRoot, "../..")
 
 const evalsCoreSrc = path.join(repoRoot, "packages/evals-core/src")
 
+const datasetsCoreSrc = path.join(repoRoot, "packages/datasets-core/src")
+
 const SQL_TYPE_ONLY_DECLARATIONS = new Set(["Api/Database.d.ts", "Api/ReportApi.d.ts", "Auth/Auth.d.ts"])
 
 const FORBIDDEN_EFFECT_SUBPATHS = [
@@ -46,6 +48,9 @@ const INVARIANT_MODULES = [
   "packages/evals-core/src/Scoring/ReplayEnv.ts",
   "packages/evals-core/src/Scoring/Scorers.ts",
   "packages/evals-core/src/Inference/ModelClient.ts",
+  "packages/datasets-core/src/Example/Example.ts",
+  "packages/datasets-core/src/Replay/Replay.ts",
+  "packages/datasets-core/src/Export/Export.ts",
   "packages/core/src/Scoring/Run.ts"
 ] as const
 
@@ -58,7 +63,8 @@ const EXTRA_INVARIANT_BY_ENTRYPOINT: Record<"index.ts" | "cli.ts" | "report.ts",
   ],
   "report.ts": [
     "packages/api/src/Api/PlatformApi.ts",
-    "packages/api/src/Ids.ts"
+    "packages/api/src/Ids.ts",
+    "packages/datasets-core/src/Example/Preparation.ts"
   ]
 }
 
@@ -92,7 +98,9 @@ const isAllowedRuntimeExternal = (specifier: string): boolean =>
     !FORBIDDEN_EFFECT_SUBPATHS.some((prefix) => matchesPrefix(specifier, prefix)))
 
 const isAllowedDeclarationExternal = (specifier: string): boolean =>
-  specifier === "@measuredintelligence/evals-core/schemas" || isAllowedRuntimeExternal(specifier)
+  specifier === "@measuredintelligence/evals-core/schemas" ||
+  specifier === "@measuredintelligence/datasets-core/schemas" ||
+  isAllowedRuntimeExternal(specifier)
 
 const uncommented = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
 
@@ -109,13 +117,19 @@ const bundleSpecifiersOf = (code: string): ReadonlyArray<string> => {
   ]
 }
 
-const declarationSpecifiersOf = (declaration: string): ReadonlyArray<string> => [
-  ...matched(uncommented(declaration), /(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g),
-  ...matched(declaration, /^\/\/\/\s*<reference\s+path=["']([^"']+)["']/gm).map((file) =>
-    file.startsWith(".") ? file : `./${file}`
-  ),
-  ...matched(declaration, /^\/\/\/\s*<reference\s+types=["']([^"']+)["']/gm).map((types) => `@types/${types}`)
-]
+const declarationSpecifiersOf = (declaration: string): ReadonlyArray<string> => {
+  const stripped = uncommented(declaration)
+
+  return [
+    ...matched(stripped, /^\s*(?:import|export)\s+(?:type\s+)?(?:[\w$*,\s]|\{[^}]*\})+?\bfrom\s*["']([^"']+)["']/gm),
+    ...matched(stripped, /^\s*import\s*["']([^"']+)["']/gm),
+    ...matched(stripped, /\bimport\s*\(\s*["']([^"']+)["']/g),
+    ...matched(declaration, /^\/\/\/\s*<reference\s+path=["']([^"']+)["']/gm).map((file) =>
+      file.startsWith(".") ? file : `./${file}`
+    ),
+    ...matched(declaration, /^\/\/\/\s*<reference\s+types=["']([^"']+)["']/gm).map((types) => `@types/${types}`)
+  ]
+}
 
 const hasOnlyTypeOnlySqlImports = (declaration: string): boolean => {
   const stripped = uncommented(declaration)
@@ -322,8 +336,16 @@ const bundleEntrypoints = Effect.fnUntraced(
   Effect.scoped
 )
 
-const checkAllowedInput = (resolved: string, realApiSrc: string, realEvalsCoreSrc: string): boolean =>
-  isInside(resolved, realApiSrc) || isInside(resolved, realEvalsCoreSrc)
+const checkAllowedInput = (
+  resolved: string,
+  realApiSrc: string,
+  realEvalsCoreSrc: string,
+  realDatasetsCoreSrc: string,
+  allowDatasetsCore: boolean
+): boolean =>
+  isInside(resolved, realApiSrc) ||
+  isInside(resolved, realEvalsCoreSrc) ||
+  (allowDatasetsCore && isInside(resolved, realDatasetsCoreSrc))
 
 const verifyBundleBoundary = Effect.fnUntraced(
   function*(
@@ -335,21 +357,29 @@ const verifyBundleBoundary = Effect.fnUntraced(
       readonly meta: typeof Metafile.Type
       readonly files: ReadonlyArray<{ readonly file: string; readonly contents: string }>
     },
-    extraForbiddenTokens: ReadonlyArray<string>
+    extraForbiddenTokens: ReadonlyArray<string>,
+    allowDatasetsCore: boolean
   ) {
     const realApiSrc = yield* realPathOrSelf(src)
     const realEvalsCoreSrc = yield* realPathOrSelf(evalsCoreSrc)
+    const realDatasetsCoreSrc = yield* realPathOrSelf(datasetsCoreSrc)
     const realOutdir = yield* realPathOrSelf(bundle.outdir)
 
     const outsideInputs: Array<string> = []
     let hasEvalsCoreInput = false
+    let hasDatasetsCoreInput = false
 
     for (const input of Object.keys(bundle.meta.inputs)) {
       const realInput = yield* realPathOrSelf(path.resolve(packageRoot, input))
 
       if (isInside(realInput, realEvalsCoreSrc)) hasEvalsCoreInput = true
 
-      if (!isInside(realInput, bundle.entriesDir) && !checkAllowedInput(realInput, realApiSrc, realEvalsCoreSrc)) {
+      if (isInside(realInput, realDatasetsCoreSrc)) hasDatasetsCoreInput = true
+
+      if (
+        !isInside(realInput, bundle.entriesDir) &&
+        !checkAllowedInput(realInput, realApiSrc, realEvalsCoreSrc, realDatasetsCoreSrc, allowDatasetsCore)
+      ) {
         outsideInputs.push(input)
       }
     }
@@ -365,13 +395,15 @@ const verifyBundleBoundary = Effect.fnUntraced(
             yield* resolveMetaImport(bundle.meta.inputs, packageRoot, input, imported.path)
           )
 
-          if (!checkAllowedInput(realTarget, realApiSrc, realEvalsCoreSrc)) {
+          if (!checkAllowedInput(realTarget, realApiSrc, realEvalsCoreSrc, realDatasetsCoreSrc, allowDatasetsCore)) {
             forbiddenInputImports.push(`${input} -> ${imported.path}`)
           }
         } else if (
           imported.external !== true &&
-          imported.path === "@measuredintelligence/evals-core/schemas" &&
-          hasEvalsCoreInput
+          ((imported.path === "@measuredintelligence/evals-core/schemas" && hasEvalsCoreInput) ||
+            (allowDatasetsCore &&
+              imported.path === "@measuredintelligence/datasets-core/schemas" &&
+              hasDatasetsCoreInput))
         ) {
           continue
         } else if (!(imported.external === true && isAllowedRuntimeExternal(imported.path))) {
@@ -478,12 +510,18 @@ describe("@measuredintelligence/api boundary", () => {
           }
 
           const allBundle = yield* bundleEntrypoints(entrypoints, Option.none())
-          yield* verifyBundleBoundary("all exports", entrypoints, allBundle, [])
+          yield* verifyBundleBoundary("all exports", entrypoints, allBundle, [], true)
 
           for (const entrypoint of ["index.ts", "cli.ts", "report.ts"] as const) {
             const baseline = yield* bundleEntrypoints([entrypoint], Option.none())
 
-            yield* verifyBundleBoundary(entrypoint, [entrypoint], baseline, FORBIDDEN_BY_ENTRYPOINT[entrypoint])
+            yield* verifyBundleBoundary(
+              entrypoint,
+              [entrypoint],
+              baseline,
+              FORBIDDEN_BY_ENTRYPOINT[entrypoint],
+              entrypoint !== "report.ts"
+            )
 
             const invariantRuns = yield* Effect.forEach(
               [...invariantModules, ...active(EXTRA_INVARIANT_BY_ENTRYPOINT[entrypoint])],

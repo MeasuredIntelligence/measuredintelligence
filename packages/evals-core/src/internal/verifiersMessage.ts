@@ -59,7 +59,7 @@ export const Assistant = Schema.Struct({
   content: Schema.optionalKey(Schema.NullOr(Schema.String)),
   reasoning_content: Schema.optionalKey(Schema.NullOr(Schema.String)),
   tool_calls: Schema.optionalKey(Schema.NullOr(Schema.Array(ToolCall))),
-  provider_state: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.Record(Schema.String, Schema.Json))))
+  provider_state: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.JsonObject)))
 }).annotate({ identifier: "AssistantMessage" })
 
 export type Assistant = typeof Assistant.Type

@@ -13,7 +13,17 @@ import {
 } from "@measuredintelligence/evals-core/schemas"
 import { BigDecimal, Equal, Match, Option, Schema, SchemaTransformation, Struct } from "effect"
 import * as Pricing from "../Billing/Pricing.ts"
-import { Bytes, ModelId, NodeId, PromptId, RunId, ScorerName, TasksetAddress, WorkloadName } from "../Ids.ts"
+import {
+  Bytes,
+  CompletionPointKey,
+  ModelId,
+  NodeId,
+  PromptId,
+  RunId,
+  ScorerName,
+  TasksetAddress,
+  WorkloadName
+} from "../Ids.ts"
 import * as Labels from "../Label/Labels.ts"
 import * as Paging from "../Paging.ts"
 import * as Retention from "../Trace/Retention.ts"
@@ -712,3 +722,25 @@ export const EPISODES_PAGE_MAX = 100
 export const EpisodesLimit = Schema.String.check(Schema.isPattern(/^[1-9][0-9]*$/u)).pipe(
   Schema.decodeTo(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)), SchemaTransformation.numberFromString)
 ).annotate({ identifier: "RunEpisodesLimit" })
+
+export const ReplyRef = Schema.String.check(
+  Schema.isPattern(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.[0-9a-f]{32}\.[0-9a-f]{32}$/)
+).pipe(
+  Schema.decodeTo(
+    Schema.Struct({ run: RunId, trial: Trials.Id, point: CompletionPointKey }),
+    SchemaTransformation.transform({
+      decode: (text) => {
+        const [run = "", trial = "", point = ""] = text.split(".")
+
+        return { run, trial, point }
+      },
+      encode: ({ point, run, trial }) => `${run}.${trial}.${point}`
+    })
+  )
+).annotate({ identifier: "RunReplyRef" })
+
+export type ReplyRef = typeof ReplyRef.Type
+
+export class ReplyNotFound extends Schema.TaggedError<ReplyNotFound>()("RunReplyNotFound", {
+  reply: ReplyRef
+}, { httpApiStatus: 404 }) {}

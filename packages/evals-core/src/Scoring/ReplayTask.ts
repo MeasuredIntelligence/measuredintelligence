@@ -19,7 +19,7 @@ import * as TaskConfig from "../Verifiers/TaskConfig.ts"
 import * as TaskData from "../Verifiers/TaskData.ts"
 import * as Tool from "../Verifiers/Tool.ts"
 import * as Wire from "../Wire.ts"
-import { MessageIndex, Placement, type PromptText, RecordedCall, Turn } from "./ReplayTurn.ts"
+import { Conversation, MessageIndex, Placement, type PromptText, RecordedCall, Turn } from "./ReplayTurn.ts"
 import type { TurnMatch } from "./TurnMatch.ts"
 
 export * from "./ReplayTurn.ts"
@@ -28,9 +28,7 @@ export * from "./TurnMatch.ts"
 
 export const Data = TaskData.TaskData.schema.mapFields(Struct.assign({
   key: TaskKey.TaskKey,
-  system_prompt: Schema.optionalKey(Schema.String),
-  messages: Schema.Array(Message.Message),
-  tools: Schema.Array(Tool.Tool),
+  ...Conversation.fields,
   group: TraceId,
   workload: WorkloadId,
   source_prompt_version: Schema.optionalKey(PromptVersion)

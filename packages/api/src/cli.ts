@@ -29,6 +29,10 @@ export * as Auth from "./Auth/Auth.ts"
 
 export * as Pricing from "./Billing/Pricing.ts"
 
+export * as DatasetCheck from "./Dataset/Check.ts"
+
+export * as Dataset from "./Dataset/Dataset.ts"
+
 export * as IdentityMirror from "./Identity/IdentityMirror.ts"
 
 export * as Ids from "./Ids.ts"

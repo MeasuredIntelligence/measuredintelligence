@@ -1,6 +1,8 @@
 import { Schema } from "effect"
 import { NodeId, TraceId } from "../Ids.ts"
 import { CapabilityName, SamplingKey } from "../Inference/Capabilities.ts"
+import * as Message from "../internal/verifiersMessage.ts"
+import * as Tool from "../internal/verifiersTool.ts"
 import * as Time from "../Time.ts"
 import * as ModelCall from "../Verifiers/ModelCall.ts"
 
@@ -45,6 +47,12 @@ export const MessageIndex = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).p
 ).annotate({ identifier: "ReplayTaskMessageIndex" })
 
 export type MessageIndex = typeof MessageIndex.Type
+
+export const Conversation = Schema.Struct({
+  system_prompt: Schema.optionalKey(Schema.String),
+  messages: Schema.Array(Message.Message),
+  tools: Schema.Array(Tool.Tool)
+}).annotate({ identifier: "ReplayTurnConversation" })
 
 export const Placement = Schema.Struct({
   placed: Schema.Literals(["replaced", "added"]),

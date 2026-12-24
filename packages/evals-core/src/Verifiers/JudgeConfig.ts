@@ -25,7 +25,7 @@ export const JudgeConfig = Schema.StructWithRest(
     sampling: Schema.optionalKey(Sampling),
     prompt: Schema.optionalKey(Schema.NullOr(Schema.String))
   }),
-  [Schema.Record(Schema.String, Schema.Json)]
+  [Schema.JsonObject]
 ).annotate({ identifier: "JudgeConfig" })
 
 export type JudgeConfig = typeof JudgeConfig.Type

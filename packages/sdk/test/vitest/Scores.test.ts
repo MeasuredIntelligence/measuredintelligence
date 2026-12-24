@@ -9,7 +9,7 @@ const Case = Schema.Struct({
     state: Schema.String,
     errors: Schema.Array(Schema.Struct({ name: Schema.optional(Schema.String), message: Schema.String })),
     seen: Schema.Number,
-    meta: Schema.Record(Schema.String, Schema.Json),
+    meta: Schema.JsonObject,
     scores: Schema.Record(
       Schema.String,
       Schema.Struct({ score: Schema.Number, reason: Schema.optional(Schema.String) })

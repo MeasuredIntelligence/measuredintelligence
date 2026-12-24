@@ -46,7 +46,7 @@ export const TaskData = Schema.StructWithRest(
     timeout: Schema.optionalKey(TaskTimeout),
     resources: Schema.optionalKey(TaskResources)
   }),
-  [Schema.Record(Schema.String, Schema.Json)]
+  [Schema.JsonObject]
 ).annotate({ identifier: "TaskData" })
 
 export type TaskData = typeof TaskData.Type
