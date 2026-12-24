@@ -19,7 +19,9 @@ export const Composition = Schema.Struct({
   targets: Count,
   bytes: Count,
   groups: Count,
-  distinctTools: Count,
+  distinctTools: Count.annotateKey({
+    description: "Distinct tool names called across supervised targets in this split."
+  }),
   distinctLabels: Count,
   edited: Count,
   unlabeled: Count,

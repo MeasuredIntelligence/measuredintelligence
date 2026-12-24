@@ -402,6 +402,10 @@ const ReplayRun = Run.mapFields(Struct.assign({ kind: Schema.Literal("replay") }
 
 export const Readout = Schema.Struct({
   run: ReplayRun,
+  points: Schema.optional(ReplayConfig.Points).annotateKey({
+    description: "Which turns of each trace the run's scoring config picked as completion points. Present on every " +
+      "replay readout."
+  }),
   progress: Progress,
   scorers: Schema.Array(ScorerName),
   subjects: Schema.Array(SubjectReadout),

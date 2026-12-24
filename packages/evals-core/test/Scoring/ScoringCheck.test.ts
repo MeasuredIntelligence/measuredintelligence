@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { ReplayEnv, Scorers, ScoringCheck } from "@measuredintelligence/evals-core"
+import { ReplayEnv, Scorers, ScoringCheck, Tool } from "@measuredintelligence/evals-core"
 import { Result, Schema } from "effect"
 
 const issuesOf = (file: Schema.Json) => {
@@ -520,6 +520,79 @@ describe("ScoringCheck.warnings, of a yes/no criterion worded as a rule against 
         "out. If it is one, word it as what a good reply does, name its choices for what the reply did, worst first " +
         "(for example `choices: [shows_ids, no_ids]`), or say in `meanings` what each choice means, so each answer " +
         "says what it means."
+    }])
+  })
+})
+
+const namedTool = (tool: string, on: "baseline" | "reply") => [{
+  tool: Tool.Name.make(tool),
+  on,
+  path: ["taskset", "criteria", "refunds", "turns", "tools", 0]
+}]
+
+const toolNames = (items: ReadonlyArray<string>) => new Set(items.map((item) => Tool.Name.make(item)))
+
+describe("ScoringCheck.unknownTools", () => {
+  it("explains when no task records offered tools, distinguishing tools traces still called", () => {
+    expect(
+      ScoringCheck.unknownTools(namedTool("issue_refund", "reply"), {
+        called: toolNames(["issue_refund"]),
+        offered: new Set()
+      })
+    ).toEqual([{
+      path: "taskset.criteria.refunds.turns.tools[0]",
+      message: "No task in this taskset records offered tools, so `issue_refund` can't match on `reply` " +
+        "(traces call `issue_refund` without recorded tool definitions: use `on: \"baseline\"` or `tools: \"any\"`)"
+    }])
+
+    expect(
+      ScoringCheck.unknownTools(namedTool("issue_refund", "reply"), {
+        called: toolNames(["get_order"]),
+        offered: new Set()
+      })
+    ).toEqual([{
+      path: "taskset.criteria.refunds.turns.tools[0]",
+      message: "No task in this taskset records offered tools, so `issue_refund` can't match on `reply` " +
+        "(called: `get_order`; use `on: \"baseline\"` with a called tool or `tools: \"any\"`)"
+    }])
+
+    expect(
+      ScoringCheck.unknownTools(namedTool("issue_refund", "reply"), {
+        called: new Set(),
+        offered: new Set()
+      })
+    ).toEqual([{
+      path: "taskset.criteria.refunds.turns.tools[0]",
+      message:
+        "No task in this taskset records offered tools or tool calls, so `issue_refund` can't match on `reply` " +
+        "(use `tools: \"any\"` or omit `turns.tools`)"
+    }])
+  })
+
+  it("explains when no task calls any tool on baseline", () => {
+    expect(
+      ScoringCheck.unknownTools(namedTool("get_order", "baseline"), {
+        called: new Set(),
+        offered: toolNames(["get_order"])
+      })
+    ).toEqual([{
+      path: "taskset.criteria.refunds.turns.tools[0]",
+      message: "No task in this taskset calls any tool, so `get_order` won't match"
+    }])
+  })
+
+  it("lists available tools sorted and truncates beyond 8", () => {
+    const ten = ["t10", "t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09"]
+
+    expect(
+      ScoringCheck.unknownTools(namedTool("missing_tool", "reply"), {
+        called: new Set(),
+        offered: toolNames(ten)
+      })
+    ).toEqual([{
+      path: "taskset.criteria.refunds.turns.tools[0]",
+      message: "No task in this taskset offers `missing_tool` " +
+        "(offered: `t01`, `t02`, `t03`, `t04`, `t05`, `t06`, `t07`, `t08`, … (+2 more))"
     }])
   })
 })

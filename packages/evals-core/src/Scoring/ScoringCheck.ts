@@ -197,16 +197,49 @@ export interface Tools {
   readonly offered: ReadonlySet<Tool.Name>
 }
 
+const TOOL_PREVIEW = 8
+
+const previewTools = (names: ReadonlySet<Tool.Name>): string => {
+  const sorted = [...names].toSorted()
+  const shown = sorted.slice(0, TOOL_PREVIEW).map((name) => `\`${name}\``).join(", ")
+
+  return sorted.length > TOOL_PREVIEW ? `${shown}, … (+${sorted.length - TOOL_PREVIEW} more)` : shown
+}
+
 export const unknownTools = (named: ReadonlyArray<ReplayConfig.NamedTool>, tools: Tools): Array<Issue> => {
-  const sides: Record<ReplayConfig.NamedTool["on"], { readonly names: ReadonlySet<Tool.Name>; readonly does: string }> =
-    {
-      baseline: { names: tools.called, does: "calls" },
-      reply: { names: tools.offered, does: "offers" }
+  const sides: Record<
+    ReplayConfig.NamedTool["on"],
+    { readonly names: ReadonlySet<Tool.Name>; readonly does: string; readonly label: string }
+  > = {
+    baseline: { names: tools.called, does: "calls", label: "called" },
+    reply: { names: tools.offered, does: "offers", label: "offered" }
+  }
+
+  return named.flatMap(({ on, path, tool }) => {
+    const side = sides[on]
+
+    if (side.names.has(tool)) return []
+
+    if (side.names.size === 0) {
+      const message = Match.value(on).pipe(
+        Match.when("reply", () =>
+          tools.called.has(tool)
+            ? `No task in this taskset records offered tools, so \`${tool}\` can't match on \`reply\` (traces call \`${tool}\` without recorded tool definitions: use \`on: "baseline"\` or \`tools: "any"\`)`
+            : tools.called.size > 0
+            ? `No task in this taskset records offered tools, so \`${tool}\` can't match on \`reply\` (called: ${
+              previewTools(tools.called)
+            }; use \`on: "baseline"\` with a called tool or \`tools: "any"\`)`
+            : `No task in this taskset records offered tools or tool calls, so \`${tool}\` can't match on \`reply\` (use \`tools: "any"\` or omit \`turns.tools\`)`),
+        Match.when("baseline", () => `No task in this taskset calls any tool, so \`${tool}\` won't match`),
+        Match.exhaustive
+      )
+
+      return [{ path: pathOf(path), message }]
     }
 
-  return named.flatMap(({ on, path, tool }) =>
-    sides[on].names.has(tool)
-      ? []
-      : [{ path: pathOf(path), message: `No task in this taskset ${sides[on].does} \`${tool}\`` }]
-  )
+    return [{
+      path: pathOf(path),
+      message: `No task in this taskset ${side.does} \`${tool}\` (${side.label}: ${previewTools(side.names)})`
+    }]
+  })
 }
