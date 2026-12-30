@@ -453,6 +453,37 @@ describe("BraintrustExport", () => {
     expect(errWithReply.recorded.firstTokenMs).toBe(250)
     expect(errWithReply.recorded.call.error).toEqual({ type: "error", message: "stream interrupted" })
   })
+
+  it("accepts vendor tool calls omitting id and function.arguments without inferring tool name from empty ids", () => {
+    const omittedToolCallBatch = Ingest.extractRows("braintrust_export", [
+      {
+        id: "bt-omitted-tool-fields",
+        span_attributes: { type: "llm" },
+        input: [
+          { role: "user", content: "Ping" },
+          {
+            role: "assistant",
+            tool_calls: [{ function: { name: "ping" } }]
+          },
+          { role: "tool", content: "pong" }
+        ],
+        output: "Done."
+      }
+    ])
+
+    expect(omittedToolCallBatch.calls).toHaveLength(1)
+    expect(omittedToolCallBatch.dropped).toEqual(IngestCall.emptyDroppedCounts())
+
+    const call = omittedToolCallBatch.calls[0]!
+
+    expect(isIngestedCall(call)).toBe(true)
+    expect(call.messages).toEqual([
+      { role: "user", content: "Ping" },
+      { role: "assistant", tool_calls: [{ id: "", type: "function", name: "ping", arguments: "{}" }] },
+      { role: "tool", tool_call_id: "", content: "pong" }
+    ])
+    expect(call.reply).toEqual({ role: "assistant", content: "Done." })
+  })
 })
 
 describe("LangfuseExport", () => {
@@ -803,7 +834,7 @@ describe("LangfuseExport", () => {
     expect(outputOnlyCall.recorded.call.finish_reason).toBe("stop")
   })
 
-  it("drops langfuseMedia image sentinels as unsupported_content and normalizes raw OpenAI nested usage_details alongside exclusive Langfuse usage_details", () => {
+  it("drops langfuseMedia image sentinels in user and system prompts as unsupported_content and normalizes raw OpenAI nested usage_details alongside exclusive Langfuse usage_details", () => {
     const mediaBatch = Ingest.extractRows("langfuse_export", [
       {
         id: "obs-media-sentinel",
@@ -829,6 +860,30 @@ describe("LangfuseExport", () => {
 
     expect(mediaBatch.calls).toHaveLength(0)
     expect(mediaBatch.dropped.unsupported_content).toBe(1)
+
+    const systemMediaBatch = Ingest.extractRows("langfuse_export", [
+      {
+        id: "obs-system-media-sentinel",
+        trace_id: "trace-system-media",
+        type: "GENERATION",
+        input: {
+          system: [
+            {
+              type: "image",
+              source: {
+                type: "url",
+                url: "@@@langfuseMedia:type=image/png|id=sys-exp|source=bytes@@@"
+              }
+            }
+          ],
+          messages: [{ role: "user", content: "What is this?" }]
+        },
+        output: "A chart."
+      }
+    ])
+
+    expect(systemMediaBatch.calls).toHaveLength(0)
+    expect(systemMediaBatch.dropped.unsupported_content).toBe(1)
 
     const usageBatch = Ingest.extractRows("langfuse_export", [
       {

@@ -376,16 +376,38 @@ export const collapseContent = (parts: ReadonlyArray<Message.ContentPart>): Mess
   return parts
 }
 
+const VendorToolCallId = Schema.NullOr(Schema.String).pipe(
+  Schema.decodeTo(
+    Schema.String,
+    SchemaTransformation.transform({
+      decode: (value) => value ?? "",
+      encode: (value) => value
+    })
+  )
+)
+
+const VendorToolCallArguments = Schema.Union([
+  Schema.NullOr(Schema.String).pipe(
+    Schema.decodeTo(
+      Schema.String,
+      SchemaTransformation.transform({
+        decode: (value) => value === null || value.trim() === "" ? "{}" : value,
+        encode: (value) => value
+      })
+    )
+  ),
+  Schema.flip(Schema.fromJsonString(Schema.JsonObject))
+])
+
+const decodeVendorToolCallArguments = Schema.decodeUnknownOption(VendorToolCallArguments)
+
 export const normalizeToolArguments = (raw: Option.Option<Schema.Json>): Result.Result<string, "malformed"> => {
-  if (Option.isNone(raw) || raw.value === null) return Result.succeed("{}")
+  if (Option.isNone(raw)) return Result.succeed("{}")
 
-  if (Predicate.isString(raw.value)) {
-    return raw.value.trim() === "" ? Result.succeed("{}") : Result.succeed(raw.value)
-  }
-
-  if (Wire.isJsonObject(raw.value)) return Result.succeed(JSON.stringify(raw.value))
-
-  return Result.fail("malformed")
+  return Option.match(decodeVendorToolCallArguments(raw.value), {
+    onNone: () => Result.fail("malformed"),
+    onSome: Result.succeed
+  })
 }
 
 const ToolFields = Schema.Struct({
@@ -669,21 +691,6 @@ const isAnthropicMessageList = (items: ReadonlyArray<Schema.Json>): boolean =>
     )
   })
 
-const parseSystemPrompt = (system: Option.Option<Schema.Json>): Option.Option<Message.Message> =>
-  Option.flatMap(system, (sys) => {
-    if (Predicate.isString(sys)) return sys === "" ? Option.none() : Option.some({ role: "system", content: sys })
-
-    if (Array.isArray(sys)) {
-      const content = Anthropic.parseContent(sys)
-
-      return (Predicate.isString(content) ? content !== "" : content.length > 0)
-        ? Option.some({ role: "system", content })
-        : Option.none()
-    }
-
-    return Option.none()
-  })
-
 const AnthropicInputMessage = Schema.Struct({
   role: Schema.Literals(["system", "developer", "user", "assistant"]),
   content: Schema.Union([Schema.String, Schema.Array(Schema.Json)])
@@ -721,28 +728,170 @@ const normalizeImageUrl = (value: Schema.Json): Option.Option<string> => {
   return Option.none()
 }
 
-const hasUnsupportedAnthropicImage = (blocks: ReadonlyArray<Schema.JsonObject>): boolean => {
-  for (const block of blocks) {
-    if (block["type"] !== "image") continue
+const normalizeAnthropicImageBlock = (
+  block: Schema.JsonObject
+): Result.Result<Message.ContentPart, DropReason> => {
+  const source = block["source"]
 
-    const source = block["source"]
+  if (!Wire.isJsonObject(source)) return Result.fail("unsupported_content")
 
-    if (!Wire.isJsonObject(source)) return true
+  if (source["type"] === "url") {
+    const url = source["url"]
 
-    if (source["type"] === "url") {
-      const url = source["url"]
+    if (url === undefined) return Result.fail("unsupported_content")
 
-      if (url === undefined || Option.isNone(normalizeImageUrl(url))) return true
-    } else if (source["type"] === "base64") {
-      const data = source["data"]
+    return Option.match(normalizeImageUrl(url), {
+      onNone: () => Result.fail("unsupported_content"),
+      onSome: (normalized) => Result.succeed({ type: "image_url", image_url: { url: normalized } })
+    })
+  }
 
-      if (!Predicate.isString(data) || data.trim() === "") return true
-    } else {
-      return true
+  if (source["type"] === "base64") {
+    const mediaType = source["media_type"]
+    const data = source["data"]
+
+    if (!Predicate.isString(mediaType) || mediaType.trim() === "") return Result.fail("unsupported_content")
+
+    if (!Predicate.isString(data) || data.trim() === "") return Result.fail("unsupported_content")
+
+    return Result.succeed({
+      type: "image_url",
+      image_url: { url: `data:${mediaType.trim()};base64,${data.trim()}` }
+    })
+  }
+
+  return Result.fail("unsupported_content")
+}
+
+const normalizeOpenAiImageUrl = (
+  imageUrl: Option.Option<Schema.Json>
+): Result.Result<string, DropReason> => {
+  if (Option.isNone(imageUrl)) return Result.fail("unsupported_content")
+
+  const raw = imageUrl.value
+
+  if (Predicate.isString(raw)) {
+    return Option.match(normalizeImageUrl(raw), {
+      onNone: () => Result.fail("unsupported_content"),
+      onSome: Result.succeed
+    })
+  }
+
+  if (Wire.isJsonObject(raw)) {
+    const url = raw["url"]
+
+    if (url === undefined) return Result.fail("unsupported_content")
+
+    return Option.match(normalizeImageUrl(url), {
+      onNone: () => Result.fail("unsupported_content"),
+      onSome: Result.succeed
+    })
+  }
+
+  return Result.fail("unsupported_content")
+}
+
+const normalizeContentBlocks = (
+  parts: ReadonlyArray<Schema.Json>
+): Result.Result<ReadonlyArray<Message.ContentPart>, DropReason> => {
+  const out: Array<Message.ContentPart> = []
+
+  for (const part of parts) {
+    if (!Wire.isJsonObject(part)) continue
+
+    if (part["type"] === "text") {
+      out.push({ type: "text", text: Predicate.isString(part["text"]) ? part["text"] : "" })
+      continue
+    }
+
+    if (part["type"] === "image") {
+      const normalized = normalizeAnthropicImageBlock(part)
+
+      if (Result.isFailure(normalized)) return Result.fail(normalized.failure)
+
+      out.push(normalized.success)
+      continue
+    }
+
+    if (part["type"] === "image_url") {
+      const normalized = normalizeOpenAiImageUrl(Option.fromUndefinedOr(part["image_url"]))
+
+      if (Result.isFailure(normalized)) return Result.fail(normalized.failure)
+
+      out.push({ type: "image_url", image_url: { url: normalized.success } })
     }
   }
 
-  return false
+  return Result.succeed(out)
+}
+
+const normalizeVendorContentParts = (
+  parts: ReadonlyArray<Schema.Json>
+): Result.Result<ReadonlyArray<Schema.Json>, DropReason> => {
+  const out: Array<Schema.Json> = []
+
+  for (const part of parts) {
+    if (!Wire.isJsonObject(part)) {
+      out.push(part)
+      continue
+    }
+
+    if (part["type"] === "image") {
+      const normalized = normalizeAnthropicImageBlock(part)
+
+      if (Result.isFailure(normalized)) return Result.fail(normalized.failure)
+
+      out.push(normalized.success)
+      continue
+    }
+
+    if (part["type"] !== "image_url") {
+      out.push(part)
+      continue
+    }
+
+    const imageUrl = part["image_url"]
+    const normalized = normalizeOpenAiImageUrl(Option.fromUndefinedOr(imageUrl))
+
+    if (Result.isFailure(normalized)) return Result.fail(normalized.failure)
+
+    out.push({
+      ...part,
+      image_url: Wire.isJsonObject(imageUrl)
+        ? { ...imageUrl, url: normalized.success }
+        : { url: normalized.success }
+    })
+  }
+
+  return Result.succeed(out)
+}
+
+const parseSystemPrompt = (
+  system: Option.Option<Schema.Json>
+): Result.Result<Option.Option<Message.Message>, DropReason> => {
+  if (Option.isNone(system)) return Result.succeed(Option.none())
+
+  const sys = system.value
+
+  if (Predicate.isString(sys)) {
+    return Result.succeed(sys === "" ? Option.none() : Option.some({ role: "system", content: sys }))
+  }
+
+  if (Array.isArray(sys)) {
+    const normalized = normalizeContentBlocks(sys)
+
+    if (Result.isFailure(normalized)) return Result.fail(normalized.failure)
+
+    const content = collapseContent(normalized.success)
+
+    return Result.succeed(
+      (Predicate.isString(content) ? content !== "" : content.length > 0)
+        ? Option.some({ role: "system", content })
+        : Option.none()
+    )
+  }
+
+  return Result.succeed(Option.none())
 }
 
 const parseAnthropicMessagesArray = (
@@ -752,7 +901,9 @@ const parseAnthropicMessagesArray = (
   const out: Array<Message.Message> = []
   const sysMsg = parseSystemPrompt(system)
 
-  if (Option.isSome(sysMsg)) out.push(sysMsg.value)
+  if (Result.isFailure(sysMsg)) return Result.fail(sysMsg.failure)
+
+  if (Option.isSome(sysMsg.success)) out.push(sysMsg.success.value)
 
   for (const item of items) {
     const decoded = decodeAnthropicInputMessage(item)
@@ -764,7 +915,9 @@ const parseAnthropicMessagesArray = (
     if (role === "system" || role === "developer") {
       const parsed = parseSystemPrompt(Option.some(content))
 
-      if (Option.isSome(parsed)) out.push(parsed.value)
+      if (Result.isFailure(parsed)) return Result.fail(parsed.failure)
+
+      if (Option.isSome(parsed.success)) out.push(parsed.success.value)
       continue
     }
 
@@ -777,6 +930,10 @@ const parseAnthropicMessagesArray = (
       const blocks = decodeAnthropicBlockList(content)
 
       if (Option.isNone(blocks)) return Result.fail("malformed_messages")
+
+      const checked = normalizeContentBlocks(blocks.value)
+
+      if (Result.isFailure(checked)) return Result.fail(checked.failure)
 
       out.push(Anthropic.assistantOf(blocks.value))
       continue
@@ -791,57 +948,97 @@ const parseAnthropicMessagesArray = (
 
     if (Option.isNone(blocks)) return Result.fail("malformed_messages")
 
-    if (hasUnsupportedAnthropicImage(blocks.value)) return Result.fail("unsupported_content")
-
     const rest: Array<Schema.Json> = []
 
     for (const block of blocks.value) {
-      if (block["type"] === "tool_result" && Predicate.isString(block["tool_use_id"])) {
+      if (block["type"] === "tool_result") {
         const resultContent = block["content"]
 
-        if (Array.isArray(resultContent)) {
-          const nestedBlocks = decodeAnthropicBlockList(resultContent)
-
-          if (Option.isSome(nestedBlocks) && hasUnsupportedAnthropicImage(nestedBlocks.value)) {
-            return Result.fail("unsupported_content")
-          }
-        }
-
-        out.push({
-          role: "tool",
-          tool_call_id: block["tool_use_id"],
-          content: resultContent === undefined
-            ? ""
+        const parsedContent: Result.Result<Message.Content, DropReason> =
+          resultContent === undefined || resultContent === null
+            ? Result.succeed("")
             : Predicate.isString(resultContent)
-            ? resultContent
+            ? Result.succeed(resultContent)
             : Array.isArray(resultContent)
-            ? Anthropic.parseContent(resultContent)
-            : JSON.stringify(resultContent)
-        })
+            ? Result.map(normalizeContentBlocks(resultContent), collapseContent)
+            : Result.succeed(JSON.stringify(resultContent))
+
+        if (Result.isFailure(parsedContent)) return Result.fail(parsedContent.failure)
+
+        if (Predicate.isString(block["tool_use_id"])) {
+          out.push({
+            role: "tool",
+            tool_call_id: block["tool_use_id"],
+            content: parsedContent.success
+          })
+        } else {
+          rest.push(block)
+        }
       } else {
         rest.push(block)
       }
     }
 
-    if (rest.length > 0) out.push({ role: "user", content: Anthropic.parseContent(rest) })
+    if (rest.length > 0) {
+      const normalized = normalizeContentBlocks(rest)
+
+      if (Result.isFailure(normalized)) return Result.fail(normalized.failure)
+
+      out.push({ role: "user", content: collapseContent(normalized.success) })
+    }
   }
 
   return Result.succeed(out)
 }
 
-const VendorToolCallFunction = Schema.Struct({
-  name: Schema.String,
-  arguments: Schema.Union([
-    Schema.String,
-    Schema.flip(Schema.fromJsonString(Schema.JsonObject))
-  ])
+const VendorToolCallFunction = Wire.loose({
+  name: TrimmedNonEmpty,
+  arguments: VendorToolCallArguments.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("{}"))
+  )
 })
 
-const VendorToolCall = Wire.loose({
-  id: Schema.String,
-  type: Schema.optionalKey(Schema.String),
+const VendorToolCallCustom = Wire.loose({
+  name: TrimmedNonEmpty,
+  input: VendorToolCallArguments.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("{}"))
+  )
+})
+
+const CustomToolCallType = Schema.NullOr(Schema.Literals(["custom", ""])).pipe(
+  Schema.decodeTo(
+    Schema.Literal("custom"),
+    SchemaTransformation.transform<"custom", "custom" | "" | null>({
+      decode: () => "custom",
+      encode: (value) => value
+    })
+  )
+)
+
+const FunctionToolCallType = Schema.NullOr(Schema.Literals(["function", ""])).pipe(
+  Schema.decodeTo(
+    Schema.Literal("function"),
+    SchemaTransformation.transform<"function", "function" | "" | null>({
+      decode: () => "function",
+      encode: (value) => value
+    })
+  )
+)
+
+const VendorCustomToolCall = Wire.loose({
+  id: VendorToolCallId.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  type: CustomToolCallType.pipe(Schema.withDecodingDefaultKey(Effect.succeed("custom"))),
+  function: soft(Schema.Never),
+  custom: VendorToolCallCustom
+})
+
+const VendorFunctionToolCall = Wire.loose({
+  id: VendorToolCallId.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  type: FunctionToolCallType.pipe(Schema.withDecodingDefaultKey(Effect.succeed("function"))),
   function: VendorToolCallFunction
 })
+
+const VendorToolCall = Schema.Union([VendorCustomToolCall, VendorFunctionToolCall])
 
 const VendorChatRole = Schema.Literals(["system", "developer", "user", "assistant", "tool"]).pipe(
   Schema.decodeTo(
@@ -856,10 +1053,8 @@ const VendorChatRole = Schema.Literals(["system", "developer", "user", "assistan
 const VendorChatMessage = Wire.loose({
   role: VendorChatRole,
   content: Schema.optionalKey(Schema.NullOr(Schema.Union([Schema.String, Schema.Array(Schema.Json)]))),
-  tool_call_id: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  tool_call_id: Schema.optionalKey(VendorToolCallId),
   name: Schema.optionalKey(Schema.NullOr(Schema.String)),
-  reasoning_content: Schema.optionalKey(Schema.NullOr(Schema.String)),
-  reasoning: Schema.optionalKey(Schema.NullOr(Schema.String)),
   tool_calls: Schema.optionalKey(Schema.NullOr(Schema.Array(VendorToolCall)))
 })
 
@@ -871,47 +1066,6 @@ const toChatCompletionsMessage = (
   msg: typeof VendorChatMessage.Type
 ): Option.Option<ChatCompletions.Message> => decodeChatCompletionsMessage(msg)
 
-const normalizeVendorContentParts = (
-  parts: ReadonlyArray<Schema.Json>
-): Result.Result<ReadonlyArray<Schema.Json>, DropReason> => {
-  const out: Array<Schema.Json> = []
-
-  for (const part of parts) {
-    if (!Wire.isJsonObject(part) || part["type"] !== "image_url") {
-      out.push(part)
-      continue
-    }
-
-    const imageUrl = part["image_url"]
-
-    if (Predicate.isString(imageUrl)) {
-      const normalized = normalizeImageUrl(imageUrl)
-
-      if (Option.isNone(normalized)) return Result.fail("unsupported_content")
-
-      out.push({ ...part, image_url: { url: normalized.value } })
-      continue
-    }
-
-    if (Wire.isJsonObject(imageUrl)) {
-      const url = imageUrl["url"]
-
-      if (url === undefined) return Result.fail("unsupported_content")
-
-      const normalized = normalizeImageUrl(url)
-
-      if (Option.isNone(normalized)) return Result.fail("unsupported_content")
-
-      out.push({ ...part, image_url: { ...imageUrl, url: normalized.value } })
-      continue
-    }
-
-    return Result.fail("unsupported_content")
-  }
-
-  return Result.succeed(out)
-}
-
 export const parseVendorMessageArray = (
   items: ReadonlyArray<Schema.Json>,
   system: Option.Option<Schema.Json>
@@ -921,7 +1075,9 @@ export const parseVendorMessageArray = (
   const out: Array<Message.Message> = []
   const sysMsg = parseSystemPrompt(system)
 
-  if (Option.isSome(sysMsg)) out.push(sysMsg.value)
+  if (Result.isFailure(sysMsg)) return Result.fail(sysMsg.failure)
+
+  if (Option.isSome(sysMsg.success)) out.push(sysMsg.success.value)
 
   const toolNames = new Map<string, Tool.Name>()
 
@@ -1028,16 +1184,22 @@ export const parseVendorInput = (raw: Schema.Json): Result.Result<ParsedVendorIn
     )
   }
 
+  const hasPrompt = (Predicate.isString(env.prompt) && env.prompt !== "") || Array.isArray(env.prompt)
+
   if (env.role !== undefined) {
-    const parsed = parseVendorMessageArray([raw], Option.none())
+    const parsed = parseVendorMessageArray([raw], system)
 
     if (Result.isSuccess(parsed)) return Result.succeed({ messages: parsed.success, tools, toolsCaptured })
 
-    if (parsed.failure === "unsupported_content") return Result.fail("unsupported_content")
+    if (parsed.failure === "unsupported_content" || !hasPrompt) return Result.fail(parsed.failure)
   }
 
   if (Predicate.isString(env.prompt) && env.prompt !== "") {
-    const base = Option.toArray(parseSystemPrompt(system))
+    const sysMsg = parseSystemPrompt(system)
+
+    if (Result.isFailure(sysMsg)) return Result.fail(sysMsg.failure)
+
+    const base = Option.toArray(sysMsg.success)
 
     return Result.succeed({
       messages: [...base, { role: "user", content: env.prompt }],
@@ -1054,7 +1216,11 @@ export const parseVendorInput = (raw: Schema.Json): Result.Result<ParsedVendorIn
   }
 
   if (Option.isSome(system)) {
-    const base = Option.toArray(parseSystemPrompt(system))
+    const sysMsg = parseSystemPrompt(system)
+
+    if (Result.isFailure(sysMsg)) return Result.fail(sysMsg.failure)
+
+    const base = Option.toArray(sysMsg.success)
 
     if (base.length > 0) return Result.succeed({ messages: base, tools, toolsCaptured })
   }
@@ -1089,14 +1255,10 @@ const decodeVendorOutputObject = Schema.decodeUnknownOption(VendorOutputObject)
 
 const decodeChoiceArray = Schema.decodeUnknownOption(Schema.Array(VendorChoiceItem))
 
-const LenientToolCall = Wire.loose({
-  id: soft(Schema.String),
-  type: soft(Schema.String),
-  function: soft(VendorToolCallFunction)
-})
+const nonEmptyAssistant = Option.liftPredicate(hasAssistantPayload)
 
 const LenientAssistantObject = Wire.loose({
-  tool_calls: soft(Schema.Array(LenientToolCall))
+  tool_calls: soft(Schema.Array(Schema.Union([VendorToolCall, Schema.Json])))
 })
 
 const decodeLenientAssistantObject = Schema.decodeUnknownOption(LenientAssistantObject)
@@ -1104,13 +1266,11 @@ const decodeLenientAssistantObject = Schema.decodeUnknownOption(LenientAssistant
 const parseAssistantFromObject = (raw: Schema.JsonObject): Option.Option<Message.Assistant> => {
   const decoded = Option.flatMap(decodeVendorChatMessage({ ...raw, role: "assistant" }), toChatCompletionsMessage)
 
-  if (Option.isSome(decoded)) {
-    return Option.filter(Option.some(Chat.parseAssistant(decoded.value)), hasAssistantPayload)
-  }
+  if (Option.isSome(decoded)) return nonEmptyAssistant(Chat.parseAssistant(decoded.value))
 
   const normalized = Option.getOrElse(decodeLenientAssistantObject(raw), (): Schema.JsonObject => raw)
 
-  return Option.filter(Option.some(Chat.parseAssistant(normalized)), hasAssistantPayload)
+  return nonEmptyAssistant(Chat.parseAssistant(normalized))
 }
 
 export const parseVendorOutput = (raw: Schema.Json): ParsedVendorOutput => {
@@ -1131,7 +1291,7 @@ export const parseVendorOutput = (raw: Schema.Json): ParsedVendorOutput => {
       const blocks = raw.filter(Wire.isJsonObject)
 
       return {
-        reply: Option.filter(Option.some(Anthropic.assistantOf(blocks)), hasAssistantPayload),
+        reply: nonEmptyAssistant(Anthropic.assistantOf(blocks)),
         finishReason: Option.none()
       }
     }
@@ -1186,7 +1346,7 @@ export const parseVendorOutput = (raw: Schema.Json): ParsedVendorOutput => {
     const blocks = obj.value.content.filter(Wire.isJsonObject)
 
     return {
-      reply: Option.filter(Option.some(Anthropic.assistantOf(blocks)), hasAssistantPayload),
+      reply: nonEmptyAssistant(Anthropic.assistantOf(blocks)),
       finishReason: directReason
     }
   }

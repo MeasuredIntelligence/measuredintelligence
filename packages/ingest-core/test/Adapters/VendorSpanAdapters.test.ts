@@ -627,6 +627,508 @@ describe("Langfuse span adapter", () => {
 
     expectDropped(anthropicMediaImage, "unsupported_content")
   })
+
+  it("validates and normalizes Anthropic and OpenAI images across system prompts, developer roles, tool results, and single-message inputs", () => {
+    const systemTopLevelMedia = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            system: [
+              {
+                type: "image",
+                source: {
+                  type: "url",
+                  url: "@@@langfuseMedia:type=image/png|id=sys1|source=bytes@@@"
+                }
+              }
+            ],
+            messages: [
+              { role: "assistant", content: [{ type: "thinking", thinking: "Check" }] },
+              { role: "user", content: "Describe" }
+            ]
+          })
+        )
+      ]
+    })
+
+    expectDropped(systemTopLevelMedia, "unsupported_content")
+
+    const systemRoleMedia = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "developer",
+              content: [
+                {
+                  type: "image",
+                  source: {
+                    type: "url",
+                    url: "@@@langfuseMedia:type=image/png|id=sys2|source=bytes@@@"
+                  }
+                }
+              ]
+            },
+            { role: "user", content: "Describe" }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(systemRoleMedia, "unsupported_content")
+
+    const systemUnsupportedSourceType = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            system: [{ type: "image", source: { type: "file", file_id: "file_123" } }],
+            messages: [{ role: "user", content: "Describe" }]
+          })
+        )
+      ]
+    })
+
+    expectDropped(systemUnsupportedSourceType, "unsupported_content")
+
+    const systemMissingBase64MediaType = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            system: [{ type: "image", source: { type: "base64", data: "aGVsbG8=" } }],
+            messages: [{ role: "user", content: "Describe" }]
+          })
+        )
+      ]
+    })
+
+    expectDropped(systemMissingBase64MediaType, "unsupported_content")
+
+    const systemPromptWithStringPrompt = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            system: [
+              {
+                type: "image",
+                source: { type: "base64", media_type: "image/png", data: "" }
+              }
+            ],
+            prompt: "Describe"
+          })
+        )
+      ]
+    })
+
+    expectDropped(systemPromptWithStringPrompt, "unsupported_content")
+
+    const systemOnlyUnsupported = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            system: [
+              {
+                type: "image_url",
+                image_url: { url: "@@@langfuseMedia:type=image/png|id=sys3|source=bytes@@@" }
+              }
+            ]
+          })
+        )
+      ]
+    })
+
+    expectDropped(systemOnlyUnsupported, "unsupported_content")
+
+    const singleMessageUnsupportedImage = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            role: "user",
+            content: [{ type: "image" }]
+          })
+        )
+      ]
+    })
+
+    expectDropped(singleMessageUnsupportedImage, "unsupported_content")
+
+    const singleMessageMalformed = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({ role: "user", content: 123 })
+        ),
+        str("langfuse.observation.output", "Should not ingest")
+      ]
+    })
+
+    expectDropped(singleMessageMalformed, "malformed_messages")
+
+    const singleMessageMalformedWithNullPrompt = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({ role: "user", content: 123, prompt: null, system: "Be concise" })
+        ),
+        str("langfuse.observation.output", "Should not ingest")
+      ]
+    })
+
+    expectDropped(singleMessageMalformedWithNullPrompt, "malformed_messages")
+
+    const singleMessageUnsupportedWithPrompt = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            role: "user",
+            content: [{ type: "image" }],
+            prompt: "Should not fall through on unsupported_content"
+          })
+        )
+      ]
+    })
+
+    expectDropped(singleMessageUnsupportedWithPrompt, "unsupported_content")
+
+    const roleEnvelopeFallthroughToPrompt = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({ role: "metadata_role", system: "Be brief.", prompt: "Summarize" })
+        ),
+        str("langfuse.observation.output", "Summary.")
+      ]
+    })
+
+    const fallthroughCall = expectSuccess([roleEnvelopeFallthroughToPrompt])
+
+    expect(fallthroughCall.messages).toEqual([
+      { role: "system", content: "Be brief." },
+      { role: "user", content: "Summarize" }
+    ])
+
+    const singleMessageWithSystemAndAnthropicImage = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            system: "Inspect image.",
+            role: "user",
+            content: [
+              { type: "text", text: "What is this?" },
+              { type: "image", source: { type: "url", url: "https://example.com/vendor.png" } }
+            ]
+          })
+        ),
+        str("langfuse.observation.output", "A diagram.")
+      ]
+    })
+
+    const singleMsgCall = expectSuccess([singleMessageWithSystemAndAnthropicImage])
+
+    expect(singleMsgCall.messages).toEqual([
+      { role: "system", content: "Inspect image." },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "What is this?" },
+          { type: "image_url", image_url: { url: "https://example.com/vendor.png" } }
+        ]
+      }
+    ])
+
+    const assistantUnsupportedImage = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "assistant",
+              content: [
+                { type: "thinking", thinking: "Checking" },
+                {
+                  type: "image",
+                  source: {
+                    type: "url",
+                    url: "@@@langfuseMedia:type=image/png|id=asst1|source=bytes@@@"
+                  }
+                }
+              ]
+            },
+            { role: "user", content: "Continue" }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(assistantUnsupportedImage, "unsupported_content")
+
+    const systemValidImages = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify({
+            system: [
+              { type: "text", text: "Reference images:" },
+              {
+                type: "image",
+                source: { type: "url", url: "  HTTPS://example.com/ref.png  " }
+              },
+              {
+                type: "image",
+                source: { type: "base64", media_type: "image/png", data: " aGVsbG8= " }
+              },
+              {
+                type: "image_url",
+                image_url: { url: "HTTPS://example.com/second.png" }
+              }
+            ],
+            messages: [
+              { role: "developer", content: "Stay brief." },
+              { role: "user", content: "Compare" }
+            ]
+          })
+        ),
+        str("langfuse.observation.output", "Matches.")
+      ]
+    })
+
+    const validSysCall = expectSuccess([systemValidImages])
+
+    expect(validSysCall.messages).toEqual([
+      {
+        role: "system",
+        content: [
+          { type: "text", text: "Reference images:" },
+          { type: "image_url", image_url: { url: "https://example.com/ref.png" } },
+          { type: "image_url", image_url: { url: "data:image/png;base64,aGVsbG8=" } },
+          { type: "image_url", image_url: { url: "https://example.com/second.png" } }
+        ]
+      },
+      { role: "system", content: "Stay brief." },
+      { role: "user", content: "Compare" }
+    ])
+
+    const toolResultMixedUnsupported = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "user",
+              content: [
+                {
+                  type: "tool_result",
+                  tool_use_id: "toolu_1",
+                  content: [
+                    { note: "untyped" },
+                    {
+                      type: "image",
+                      source: {
+                        type: "url",
+                        url: "@@@langfuseMedia:type=image/png|id=tr1|source=bytes@@@"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(toolResultMixedUnsupported, "unsupported_content")
+
+    const toolResultOpenAiMedia = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "user",
+              content: [
+                {
+                  type: "tool_result",
+                  tool_use_id: "toolu_2",
+                  content: [
+                    {
+                      type: "image_url",
+                      image_url: { url: "@@@langfuseMedia:type=image/png|id=tr2|source=bytes@@@" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(toolResultOpenAiMedia, "unsupported_content")
+
+    const toolResultContentVariants = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "user",
+              content: [
+                { type: "tool_result", tool_use_id: "toolu_null", content: null },
+                { type: "tool_result", tool_use_id: "toolu_undef" },
+                { type: "tool_result", tool_use_id: "toolu_obj", content: { ok: true } },
+                {
+                  type: "tool_result",
+                  tool_use_id: "toolu_arr",
+                  content: [
+                    { type: "text", text: "Screenshot:" },
+                    { type: "image", source: { type: "url", url: "https://example.com/shot.png" } }
+                  ]
+                }
+              ]
+            }
+          ])
+        ),
+        str("langfuse.observation.output", "Done")
+      ]
+    })
+
+    const toolResultCall = expectSuccess([toolResultContentVariants])
+
+    expect(toolResultCall.messages).toEqual([
+      { role: "tool", tool_call_id: "toolu_null", content: "" },
+      { role: "tool", tool_call_id: "toolu_undef", content: "" },
+      { role: "tool", tool_call_id: "toolu_obj", content: "{\"ok\":true}" },
+      {
+        role: "tool",
+        tool_call_id: "toolu_arr",
+        content: [
+          { type: "text", text: "Screenshot:" },
+          { type: "image_url", image_url: { url: "https://example.com/shot.png" } }
+        ]
+      }
+    ])
+  })
+
+  it("normalizes omitted/null vendor tool call fields, custom tool calls, tool_call_id nulls, and lenient fallback replies while rejecting malformed tool calls", () => {
+    const omittedFields = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            { role: "user", content: "Ping and check status", tool_call_id: null },
+            {
+              role: "assistant",
+              content: null,
+              tool_call_id: null,
+              tool_calls: [
+                { type: "function", function: { name: "ping" } },
+                { id: null, type: null, function: { name: "status", arguments: null } },
+                { id: "call_empty", function: { name: "health", arguments: "   " } },
+                {
+                  id: "call_custom",
+                  type: "custom",
+                  function: null,
+                  custom: { name: "sql", input: { query: "SELECT 1" } }
+                },
+                {
+                  type: null,
+                  custom: { name: "shell" }
+                }
+              ]
+            },
+            { role: "tool", tool_call_id: "call_empty", content: "ok" }
+          ])
+        ),
+        str(
+          "langfuse.observation.output",
+          JSON.stringify({
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              { function: { name: "finish" } },
+              null,
+              { id: 123, function: { name: "ignored_bad_id" } }
+            ]
+          })
+        )
+      ]
+    })
+
+    const call = expectSuccess([omittedFields])
+
+    expect(call.messages).toEqual([
+      { role: "user", content: "Ping and check status" },
+      {
+        role: "assistant",
+        tool_calls: [
+          { id: "", type: "function", name: "ping", arguments: "{}" },
+          { id: "", type: "function", name: "status", arguments: "{}" },
+          { id: "call_empty", type: "function", name: "health", arguments: "{}" },
+          { id: "call_custom", type: "custom", name: "sql", arguments: "{\"query\":\"SELECT 1\"}" },
+          { id: "", type: "custom", name: "shell", arguments: "{}" }
+        ]
+      },
+      { role: "tool", tool_call_id: "call_empty", name: "health", content: "ok" }
+    ])
+    expect(call.reply).toEqual({
+      role: "assistant",
+      tool_calls: [{ id: "", type: "function", name: "finish", arguments: "{}" }]
+    })
+    expect(call.recorded.call.finish_reason).toBe("tool_calls")
+
+    const malformedCases = [
+      [{ id: "call_bad", function: { name: "run", arguments: 123 } }],
+      [{}],
+      [{ id: "call_missing_fn", type: "function" }],
+      [{ id: "call_missing_custom", type: "custom" }],
+      [{ id: "call_bogus", type: "bogus", function: { name: "ping" } }],
+      [{ id: "call_empty_name", function: { name: "   " } }]
+    ]
+
+    for (const toolCalls of malformedCases) {
+      const span = makeSpan({
+        attributes: [
+          str("langfuse.observation.type", "generation"),
+          str(
+            "langfuse.observation.input",
+            JSON.stringify([
+              { role: "user", content: "Run" },
+              { role: "assistant", tool_calls: toolCalls }
+            ])
+          )
+        ]
+      })
+
+      expectDropped(span, "malformed_messages")
+    }
+  })
 })
 
 describe("Braintrust span adapter", () => {

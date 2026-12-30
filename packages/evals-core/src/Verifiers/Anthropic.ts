@@ -35,7 +35,7 @@ const rankOf = (block: Schema.JsonObject): number => THINKING_ORDER.get(textOf(b
 const byThinkingOrder = (blocks: ReadonlyArray<Schema.JsonObject>): ReadonlyArray<Schema.JsonObject> =>
   blocks.toSorted((a, b) => rankOf(a) - rankOf(b))
 
-export const parseContent = (content: Schema.Json): Content => {
+const parseContent = (content: Schema.Json): Content => {
   if (Predicate.isString(content)) return content
   const blocks = Array.isArray(content) ? content.filter(Wire.isJsonObject) : []
   const only = blocks.length === 1 && Array.isArray(content) && content.length === 1 ? blocks[0] : undefined
