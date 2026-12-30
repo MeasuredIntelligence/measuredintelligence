@@ -384,6 +384,250 @@ describe("Langfuse span adapter", () => {
     expect(hybridCall.messages).toEqual([{ role: "user", content: "Routed via OpenLLMetry" }])
     expect(hybridCall.reply).toEqual({ role: "assistant", content: "Handled cleanly" })
   })
+
+  it("handles raw OpenAI usage_details, propagates trace tags, rejects langfuseMedia URLs, and falls back to observation.level ERROR", () => {
+    const rawOpenAiUsage = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str("langfuse.observation.model.name", "gpt-4o"),
+        str("langfuse.observation.input", JSON.stringify([{ role: "user", content: "Count tokens" }])),
+        str("langfuse.observation.output", JSON.stringify({ role: "assistant", content: "Done." })),
+        str(
+          "langfuse.observation.usage_details",
+          JSON.stringify({
+            prompt_tokens: 120,
+            completion_tokens: 35,
+            prompt_tokens_details: { cached_tokens: 80 },
+            completion_tokens_details: { reasoning_tokens: 10 }
+          })
+        ),
+        strArr("langfuse.trace.tags", ["env:prod", "sdk"])
+      ]
+    })
+
+    const usageCall = expectSuccess([rawOpenAiUsage])
+
+    expect(usageCall.recorded.call.usage).toEqual({
+      prompt_tokens: 40,
+      completion_tokens: 35,
+      cached_input_tokens: 80,
+      reasoning_tokens: 10
+    })
+    expect(usageCall.labels).toEqual({ env: "prod", sdk: "" })
+
+    const langfuseMedia = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "What is in this image?" },
+                {
+                  type: "image_url",
+                  image_url: { url: "@@@langfuseMedia:type=image/png|id=abc123|source=bytes@@@" }
+                }
+              ]
+            }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(langfuseMedia, "unsupported_content")
+
+    const levelError = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str("langfuse.observation.input", JSON.stringify([{ role: "user", content: "Trigger error" }])),
+        str("langfuse.observation.level", "ERROR"),
+        str("langfuse.observation.status_message", "Rate limit exceeded")
+      ]
+    })
+
+    const errorCall = expectSuccess([levelError])
+
+    expect(errorCall.recorded.call.error).toEqual({
+      type: "error",
+      message: "Rate limit exceeded"
+    })
+    expect(errorCall.recorded.call.finish_reason).toBeNull()
+  })
+
+  it("enriches empty OTel error message from status_message, suppresses firstTokenMs on error without reply, and handles independent input/output usage semantics", () => {
+    const startMs = 1_700_000_000_000
+    const completionStartIso = new Date(startMs + 300).toISOString()
+
+    const emptyStatusMessageError = makeSpan({
+      startTimeUnixNano: BigInt(startMs) * 1_000_000n,
+      endTimeUnixNano: BigInt(startMs + 1000) * 1_000_000n,
+      status: { code: "error", message: "" },
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str("langfuse.observation.input", JSON.stringify([{ role: "user", content: "Trigger OTel error" }])),
+        str("langfuse.observation.status_message", "Upstream timeout"),
+        str("langfuse.observation.completion_start_time", completionStartIso),
+        int("http.response.status_code", 504n)
+      ]
+    })
+
+    const errorCall = expectSuccess([emptyStatusMessageError])
+
+    expect(errorCall.recorded.call.error).toEqual({
+      type: "error",
+      message: "Upstream timeout",
+      status_code: 504
+    })
+    expect(errorCall.recorded.firstTokenMs).toBeUndefined()
+    expect("firstTokenMs" in errorCall.recorded).toBe(false)
+
+    const anthropicUsage = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str("langfuse.observation.model.name", "claude-sonnet-4-20250514"),
+        str("langfuse.observation.input", JSON.stringify([{ role: "user", content: "Think carefully" }])),
+        str("langfuse.observation.output", JSON.stringify({ role: "assistant", content: "Done." })),
+        str(
+          "langfuse.observation.usage_details",
+          JSON.stringify({
+            input_tokens: 100,
+            cache_creation_input_tokens: 50,
+            cache_read_input_tokens: 800,
+            output_tokens: 200,
+            output_tokens_details: { thinking_tokens: 60 }
+          })
+        )
+      ]
+    })
+
+    const anthropicCall = expectSuccess([anthropicUsage])
+
+    expect(anthropicCall.recorded.call.usage).toEqual({
+      prompt_tokens: 150,
+      completion_tokens: 200,
+      cached_input_tokens: 800
+    })
+
+    const mixedInputOutput = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str("langfuse.observation.input", JSON.stringify([{ role: "user", content: "Mixed usage" }])),
+        str("langfuse.observation.output", JSON.stringify({ role: "assistant", content: "Result." })),
+        str(
+          "langfuse.observation.usage_details",
+          JSON.stringify({
+            prompt_tokens: 200,
+            prompt_tokens_details: { cached_tokens: 50 },
+            output: 40,
+            output_reasoning: 15
+          })
+        )
+      ]
+    })
+
+    const mixedCall = expectSuccess([mixedInputOutput])
+
+    expect(mixedCall.recorded.call.usage).toEqual({
+      prompt_tokens: 150,
+      completion_tokens: 55,
+      cached_input_tokens: 50,
+      reasoning_tokens: 15
+    })
+  })
+
+  it("normalizes string and uppercase image URLs and rejects bare schemes and Anthropic langfuseMedia image blocks", () => {
+    const validImages = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "Compare these" },
+                { type: "image_url", image_url: "https://example.com/a.png" },
+                { type: "image_url", image_url: { url: "HTTPS://example.com/a.png" } }
+              ]
+            }
+          ])
+        ),
+        str("langfuse.observation.output", JSON.stringify({ role: "assistant", content: "Identical." }))
+      ]
+    })
+
+    const imageCall = expectSuccess([validImages])
+
+    expect(imageCall.messages).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Compare these" },
+          { type: "image_url", image_url: { url: "https://example.com/a.png" } },
+          { type: "image_url", image_url: { url: "https://example.com/a.png" } }
+        ]
+      }
+    ])
+
+    const bareData = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            { role: "user", content: [{ type: "image_url", image_url: { url: "data:" } }] }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(bareData, "unsupported_content")
+
+    const bareHttp = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            { role: "user", content: [{ type: "image_url", image_url: "http://" }] }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(bareHttp, "unsupported_content")
+
+    const anthropicMediaImage = makeSpan({
+      attributes: [
+        str("langfuse.observation.type", "generation"),
+        str(
+          "langfuse.observation.input",
+          JSON.stringify([
+            {
+              role: "assistant",
+              content: [{ type: "thinking", thinking: "Inspecting image" }]
+            },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "image",
+                  source: {
+                    type: "url",
+                    url: "@@@langfuseMedia:type=image/png|id=abc123|source=bytes@@@"
+                  }
+                }
+              ]
+            }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(anthropicMediaImage, "unsupported_content")
+  })
 })
 
 describe("Braintrust span adapter", () => {
@@ -654,6 +898,146 @@ describe("Braintrust span adapter", () => {
 
     expect(nullOutputCall.messages).toEqual([{ role: "user", content: "Fail cleanly" }])
     expect(nullOutputCall.reply).toBeUndefined()
+  })
+
+  it("propagates root task metadata and tags to child LLM span and omits firstTokenMs on errored spans without reply", () => {
+    const rootTask = makeSpan({
+      spanId: "aaaaaaaaaaaaaaaa",
+      attributes: [
+        str("braintrust.span_attributes", JSON.stringify({ type: "task" })),
+        str(
+          "braintrust.metadata",
+          JSON.stringify({
+            session_id: "bt_root_session",
+            user_id: "bt_root_user"
+          })
+        ),
+        strArr("braintrust.tags", ["env:prod"])
+      ]
+    })
+
+    const childLlm = makeSpan({
+      spanId: "bbbbbbbbbbbbbbbb",
+      parentSpanId: "aaaaaaaaaaaaaaaa",
+      attributes: [
+        str("braintrust.span_attributes", JSON.stringify({ type: "llm" })),
+        str("braintrust.input_json", JSON.stringify([{ role: "user", content: "Hello from child" }])),
+        str("braintrust.output_json", JSON.stringify({ role: "assistant", content: "Hi!" }))
+      ]
+    })
+
+    const propagated = expectSuccess([rootTask, childLlm])
+
+    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
+    expect(propagated.session).toEqual({ id: "bt_root_session", via: "session_id" })
+    expect(propagated.endUser).toBe("bt_root_user")
+    expect(propagated.labels).toEqual({ env: "prod" })
+
+    const erroredNoReply = makeSpan({
+      status: { code: "error", message: "HTTP 429" },
+      attributes: [
+        str("braintrust.span_attributes.type", "llm"),
+        str("braintrust.input_json", JSON.stringify([{ role: "user", content: "Rate limited" }])),
+        dbl("braintrust.metrics.time_to_first_token", 0.25)
+      ]
+    })
+
+    const errorCall = expectSuccess([erroredNoReply])
+
+    expect(errorCall.reply).toBeUndefined()
+    expect(errorCall.recorded.call.error).toEqual({ type: "error", message: "HTTP 429" })
+    expect(errorCall.recorded.firstTokenMs).toBeUndefined()
+    expect("firstTokenMs" in errorCall.recorded).toBe(false)
+  })
+
+  it("normalizes string and uppercase image URLs and rejects bare schemes and Anthropic media image blocks", () => {
+    const validImages = makeSpan({
+      attributes: [
+        str("braintrust.span_attributes.type", "llm"),
+        str(
+          "braintrust.input_json",
+          JSON.stringify([
+            {
+              role: "user",
+              content: [
+                { type: "image_url", image_url: "https://example.com/a.png" },
+                { type: "image_url", image_url: "HTTPS://example.com/a.png" }
+              ]
+            }
+          ])
+        ),
+        str("braintrust.output_json", JSON.stringify({ role: "assistant", content: "Looks good." }))
+      ]
+    })
+
+    const imageCall = expectSuccess([validImages])
+
+    expect(imageCall.messages).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "image_url", image_url: { url: "https://example.com/a.png" } },
+          { type: "image_url", image_url: { url: "https://example.com/a.png" } }
+        ]
+      }
+    ])
+
+    const bareData = makeSpan({
+      attributes: [
+        str("braintrust.span_attributes.type", "llm"),
+        str(
+          "braintrust.input_json",
+          JSON.stringify([
+            { role: "user", content: [{ type: "image_url", image_url: "data:" }] }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(bareData, "unsupported_content")
+
+    const bareHttp = makeSpan({
+      attributes: [
+        str("braintrust.span_attributes.type", "llm"),
+        str(
+          "braintrust.input_json",
+          JSON.stringify([
+            { role: "user", content: [{ type: "image_url", image_url: { url: "http://" } }] }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(bareHttp, "unsupported_content")
+
+    const anthropicMediaImage = makeSpan({
+      attributes: [
+        str("braintrust.span_attributes.type", "llm"),
+        str(
+          "braintrust.input_json",
+          JSON.stringify([
+            {
+              role: "assistant",
+              content: [{ type: "thinking", thinking: "Inspecting image" }]
+            },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "image",
+                  source: {
+                    type: "url",
+                    url: "@@@langfuseMedia:type=image/png|id=abc123|source=bytes@@@"
+                  }
+                }
+              ]
+            }
+          ])
+        )
+      ]
+    })
+
+    expectDropped(anthropicMediaImage, "unsupported_content")
   })
 })
 
@@ -1180,6 +1564,107 @@ describe("OpenLLMetry span adapter", () => {
       role: "assistant",
       content: "Valid index zero reply",
       reasoning_content: "Final thought"
+    })
+  })
+
+  it("extracts LangSmith metadata session priority, ls_* and prompt sampling, and usage_metadata token breakdown", () => {
+    const langsmithSpan = makeSpan({
+      attributes: [
+        str("langsmith.span.kind", "llm"),
+        str("langsmith.metadata.ls_model_name", "gpt-4o"),
+        str("langsmith.trace.session_id", "project-uuid-should-lose"),
+        str("langsmith.metadata.session_id", "ls_meta_session_42"),
+        str("langsmith.metadata.user_id", "ls_user_7"),
+        dbl("langsmith.metadata.ls_temperature", 0.2),
+        int("langsmith.metadata.ls_max_tokens", 512n),
+        dbl("langsmith.metadata.ls_top_p", 0.85),
+        strArr("langsmith.metadata.ls_stop", ["DONE"]),
+        str(
+          "gen_ai.prompt",
+          JSON.stringify({
+            messages: [{ role: "user", content: "Compute breakdown" }],
+            temperature: 0.9,
+            seed: 42
+          })
+        ),
+        str("gen_ai.completion", JSON.stringify({ role: "assistant", content: "Computed." })),
+        int("gen_ai.usage.input_tokens", 120n),
+        int("gen_ai.usage.output_tokens", 35n),
+        str(
+          "langsmith.metadata.usage_metadata",
+          JSON.stringify({
+            input_tokens: 120,
+            output_tokens: 35,
+            total_tokens: 155,
+            input_token_details: { cache_read: 80 },
+            output_token_details: { reasoning: 10 }
+          })
+        )
+      ]
+    })
+
+    const call = expectSuccess([langsmithSpan])
+
+    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
+    expect(call.session).toEqual({ id: "ls_meta_session_42", via: "session_id" })
+    expect(call.endUser).toBe("ls_user_7")
+    expect(call.recorded.call.sampling).toEqual({
+      temperature: 0.2,
+      max_tokens: 512,
+      top_p: 0.85,
+      stop: ["DONE"],
+      seed: 42
+    })
+    expect(call.recorded.call.usage).toEqual({
+      prompt_tokens: 40,
+      completion_tokens: 35,
+      cached_input_tokens: 80,
+      reasoning_tokens: 10
+    })
+
+    const promptAndCompletionFallback = makeSpan({
+      attributes: [
+        str("langsmith.span.kind", "llm"),
+        str("langsmith.metadata.ls_model_name", "gpt-4o-mini"),
+        str(
+          "gen_ai.prompt",
+          JSON.stringify({
+            messages: [{ role: "user", content: "Fallback test" }],
+            temperature: 0.6,
+            max_tokens: 128,
+            top_p: 0.9,
+            stop: ["HALT"]
+          })
+        ),
+        str(
+          "gen_ai.completion",
+          JSON.stringify({
+            role: "assistant",
+            content: "Fallback reply",
+            usage_metadata: {
+              input_tokens: 200,
+              output_tokens: 50,
+              input_token_details: { cache_read: 150 },
+              output_token_details: { reasoning: 15 }
+            }
+          })
+        )
+      ]
+    })
+
+    const fallbackCall = expectSuccess([promptAndCompletionFallback])
+
+    expect(fallbackCall.recorded.call.sampling).toEqual({
+      temperature: 0.6,
+      max_tokens: 128,
+      top_p: 0.9,
+      stop: ["HALT"]
+    })
+    expect(fallbackCall.recorded.call.usage).toEqual({
+      prompt_tokens: 50,
+      completion_tokens: 50,
+      cached_input_tokens: 150,
+      reasoning_tokens: 15
     })
   })
 })

@@ -1,0 +1,425 @@
+[
+  {
+    "context": {
+      "caller_filename": "app.py",
+      "caller_functionname": "main",
+      "caller_lineno": 280,
+      "span_origin": {
+        "instrumentation": {
+          "name": "openai-auto"
+        },
+        "name": "braintrust.sdk.python",
+        "version": "0.59.0"
+      }
+    },
+    "created": "2026-12-30T21:31:49.483998+00:00",
+    "id": "9834cb90-d513-4094-a8c4-834070f004e2",
+    "input": [
+      {
+        "content": "You are a concise assistant.",
+        "role": "system"
+      },
+      {
+        "content": "What is the capital of France?",
+        "role": "user"
+      }
+    ],
+    "log_id": "g",
+    "metadata": {
+      "max_tokens": 256,
+      "model": "gpt-4o-2024-11-20",
+      "provider": "openai",
+      "temperature": 0.2
+    },
+    "metrics": {
+      "completion_reasoning_tokens": 10,
+      "completion_tokens": 35,
+      "end": 1798666309.498778,
+      "prompt_cached_tokens": 80,
+      "prompt_tokens": 120,
+      "start": 1798666309.483994,
+      "time_to_first_token": 0.013334035873413086,
+      "tokens": 155
+    },
+    "output": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "annotations": null,
+          "audio": null,
+          "content": "The capital of France is Paris.",
+          "function_call": null,
+          "refusal": null,
+          "role": "assistant",
+          "tool_calls": null
+        }
+      }
+    ],
+    "project_id": "proj-capture-1",
+    "root_span_id": "01a2c8ddcf6c7969ac94127234c30725",
+    "span_attributes": {
+      "exec_counter": 1,
+      "name": "Chat Completion",
+      "type": "llm"
+    },
+    "span_id": "2d90558cf60a1a45",
+    "span_parents": null
+  },
+  {
+    "context": {
+      "caller_filename": "app.py",
+      "caller_functionname": "main",
+      "caller_lineno": 305,
+      "span_origin": {
+        "instrumentation": {
+          "name": "braintrust-python-logger"
+        },
+        "name": "braintrust.sdk.python",
+        "version": "0.59.0"
+      }
+    },
+    "created": "2026-12-30T21:31:49.498868+00:00",
+    "id": "9f5213f7-586d-42cf-ab9b-8809f52c3302",
+    "log_id": "g",
+    "metadata": {
+      "session_id": "sess_capture_1",
+      "user_id": "user_capture_1"
+    },
+    "metrics": {
+      "end": 1798666309.504569,
+      "start": 1798666309.4988658
+    },
+    "project_id": "proj-capture-1",
+    "root_span_id": "01a2c8ddcf7a78509d66a02f2d95c772",
+    "span_attributes": {
+      "exec_counter": 2,
+      "name": "weather_agent",
+      "type": "task"
+    },
+    "span_id": "b98a487a603e1f56",
+    "span_parents": null,
+    "tags": [
+      "env:prod"
+    ]
+  },
+  {
+    "context": {
+      "caller_filename": "app.py",
+      "caller_functionname": "main",
+      "caller_lineno": 317,
+      "span_origin": {
+        "instrumentation": {
+          "name": "openai-auto"
+        },
+        "name": "braintrust.sdk.python",
+        "version": "0.59.0"
+      }
+    },
+    "created": "2026-12-30T21:31:49.499117+00:00",
+    "id": "8594c044-d7b3-4096-bed4-f7e8696f59f5",
+    "input": [
+      {
+        "content": "What is the weather in Paris?",
+        "role": "user"
+      }
+    ],
+    "log_id": "g",
+    "metadata": {
+      "model": "gpt-4o-2024-11-20",
+      "provider": "openai",
+      "session_id": "sess_capture_1",
+      "tools": [
+        {
+          "function": {
+            "description": "Get the weather for a city",
+            "name": "get_weather",
+            "parameters": {
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "type": "object"
+            }
+          },
+          "type": "function"
+        }
+      ],
+      "user_id": "user_capture_1"
+    },
+    "metrics": {
+      "completion_tokens": 22,
+      "end": 1798666309.503179,
+      "prompt_tokens": 140,
+      "start": 1798666309.499116,
+      "time_to_first_token": 0.003979206085205078,
+      "tokens": 162
+    },
+    "output": [
+      {
+        "finish_reason": "tool_calls",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "annotations": null,
+          "audio": null,
+          "content": null,
+          "function_call": null,
+          "refusal": null,
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "function": {
+                "arguments": "{\"city\":\"Paris\"}",
+                "name": "get_weather"
+              },
+              "id": "call_paris_1",
+              "type": "function"
+            }
+          ]
+        }
+      }
+    ],
+    "project_id": "proj-capture-1",
+    "root_span_id": "01a2c8ddcf7a78509d66a02f2d95c772",
+    "span_attributes": {
+      "exec_counter": 3,
+      "name": "Chat Completion",
+      "type": "llm"
+    },
+    "span_id": "3c3f8035c0e3da4c",
+    "span_parents": [
+      "b98a487a603e1f56"
+    ],
+    "tags": [
+      "env:prod"
+    ]
+  },
+  {
+    "context": {
+      "caller_filename": "app.py",
+      "caller_functionname": "main",
+      "caller_lineno": 323,
+      "span_origin": {
+        "instrumentation": {
+          "name": "openai-auto"
+        },
+        "name": "braintrust.sdk.python",
+        "version": "0.59.0"
+      }
+    },
+    "created": "2026-12-30T21:31:49.503517+00:00",
+    "id": "fbd4b3f6-7be2-413b-bdd9-d25961eb8448",
+    "input": [
+      {
+        "content": "What is the weather in Paris?",
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"city\":\"Paris\"}",
+              "name": "get_weather"
+            },
+            "id": "call_paris_1",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "{\"temp_c\":18,\"condition\":\"sunny\"}",
+        "role": "tool",
+        "tool_call_id": "call_paris_1"
+      }
+    ],
+    "log_id": "g",
+    "metadata": {
+      "model": "gpt-4o-2024-11-20",
+      "provider": "openai",
+      "session_id": "sess_capture_1",
+      "tools": [
+        {
+          "function": {
+            "description": "Get the weather for a city",
+            "name": "get_weather",
+            "parameters": {
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "type": "object"
+            }
+          },
+          "type": "function"
+        }
+      ],
+      "user_id": "user_capture_1"
+    },
+    "metrics": {
+      "completion_tokens": 16,
+      "end": 1798666309.504551,
+      "prompt_tokens": 180,
+      "start": 1798666309.5035148,
+      "time_to_first_token": 0.0009572505950927734,
+      "tokens": 196
+    },
+    "output": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "annotations": null,
+          "audio": null,
+          "content": "It is 18\u00b0C and sunny in Paris.",
+          "function_call": null,
+          "refusal": null,
+          "role": "assistant",
+          "tool_calls": null
+        }
+      }
+    ],
+    "project_id": "proj-capture-1",
+    "root_span_id": "01a2c8ddcf7a78509d66a02f2d95c772",
+    "span_attributes": {
+      "exec_counter": 4,
+      "name": "Chat Completion",
+      "type": "llm"
+    },
+    "span_id": "fef2119ab769a579",
+    "span_parents": [
+      "b98a487a603e1f56"
+    ],
+    "tags": [
+      "env:prod"
+    ]
+  },
+  {
+    "context": {
+      "caller_filename": "app.py",
+      "caller_functionname": "main",
+      "caller_lineno": 338,
+      "span_origin": {
+        "instrumentation": {
+          "name": "openai-auto"
+        },
+        "name": "braintrust.sdk.python",
+        "version": "0.59.0"
+      }
+    },
+    "created": "2026-12-30T21:31:49.505421+00:00",
+    "id": "2c94ca9b-d92b-44fd-a0f4-21d5a78ef7b0",
+    "input": [
+      {
+        "content": [
+          {
+            "text": "Describe this pixel.",
+            "type": "text"
+          },
+          {
+            "image_url": {
+              "url": {
+                "content_type": "image/png",
+                "filename": "image.png",
+                "key": "04737c76-3265-42e0-b2b8-fd4ad6d5919f",
+                "type": "braintrust_attachment"
+              }
+            },
+            "type": "image_url"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "log_id": "g",
+    "metadata": {
+      "model": "gpt-4o-2024-11-20",
+      "provider": "openai"
+    },
+    "metrics": {
+      "completion_tokens": 8,
+      "end": 1798666309.506651,
+      "prompt_tokens": 95,
+      "start": 1798666309.50542,
+      "time_to_first_token": 0.001093149185180664,
+      "tokens": 103
+    },
+    "output": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "annotations": null,
+          "audio": null,
+          "content": "A single transparent pixel.",
+          "function_call": null,
+          "refusal": null,
+          "role": "assistant",
+          "tool_calls": null
+        }
+      }
+    ],
+    "project_id": "proj-capture-1",
+    "root_span_id": "01a2c8ddcf8171bbb33d72ded09b7470",
+    "span_attributes": {
+      "exec_counter": 5,
+      "name": "Chat Completion",
+      "type": "llm"
+    },
+    "span_id": "55da839f71a4d0d8",
+    "span_parents": null
+  },
+  {
+    "context": {
+      "caller_filename": "app.py",
+      "caller_functionname": "main",
+      "caller_lineno": 356,
+      "span_origin": {
+        "instrumentation": {
+          "name": "openai-auto"
+        },
+        "name": "braintrust.sdk.python",
+        "version": "0.59.0"
+      }
+    },
+    "created": "2026-12-30T21:31:49.506693+00:00",
+    "error": "Error code: 429 - Rate limit exceeded for org",
+    "id": "c75e2424-a73f-4ac0-8986-25c2721eb503",
+    "input": [
+      {
+        "content": "Trigger rate limit",
+        "role": "user"
+      }
+    ],
+    "log_id": "g",
+    "metadata": {
+      "model": "gpt-4o-2024-11-20",
+      "provider": "openai"
+    },
+    "metrics": {
+      "end": 1798666309.5075479,
+      "start": 1798666309.5066922
+    },
+    "project_id": "proj-capture-1",
+    "root_span_id": "01a2c8ddcf8277cb8f76d9db856b921e",
+    "span_attributes": {
+      "exec_counter": 6,
+      "name": "Chat Completion",
+      "type": "llm"
+    },
+    "span_id": "f2da674e845c2e54",
+    "span_parents": null
+  }
+]

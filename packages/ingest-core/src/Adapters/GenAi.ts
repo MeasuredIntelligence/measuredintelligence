@@ -1,7 +1,13 @@
 import { type Message, Tool, Wire } from "@measuredintelligence/evals-core/schemas"
 import { Option, Predicate, Result, Schema } from "effect"
-import type { DropReason } from "../IngestCall.ts"
-import type { ExtractedCall, SpanAdapter, TraceContext, UnmatchedSpan } from "../internal/adapter.ts"
+import type { DropReason, Session } from "../IngestCall.ts"
+import type {
+  ExtractedCall,
+  SpanAdapter,
+  SpanContextContribution,
+  TraceContext,
+  UnmatchedSpan
+} from "../internal/adapter.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
 import type * as Otlp from "../Otlp.ts"
 
@@ -34,9 +40,18 @@ const GenAiAttrs = Schema.Struct({
   "gen_ai.usage.input_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.output_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.cache_read.input_tokens": Normalize.soft(Normalize.FiniteCoerced),
+  "gen_ai.usage.details.cache_read_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.reasoning.output_tokens": Normalize.soft(Normalize.FiniteCoerced),
+  "gen_ai.usage.reasoning_tokens": Normalize.soft(Normalize.FiniteCoerced),
+  "gen_ai.usage.details.reasoning_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.cost_usd": Normalize.soft(Normalize.FiniteCoerced),
+  "operation.cost": Normalize.soft(Normalize.FiniteCoerced),
+  "gen_ai.client.operation.time_to_first_chunk": Normalize.soft(Normalize.MillisFromSecondsCoerced),
   "gen_ai.response.finish_reasons": Normalize.soft(Normalize.StringArrayCoerced)
+})
+
+const GenAiContextAttrs = Schema.Struct({
+  "gen_ai.conversation.id": Normalize.soft(Normalize.TrimmedSessionId)
 })
 
 const GenAiClassifyAttrs = Schema.Struct({
@@ -46,6 +61,8 @@ const GenAiClassifyAttrs = Schema.Struct({
 })
 
 const decodeGenAiAttrs = Schema.decodeUnknownOption(GenAiAttrs)
+
+const decodeContextAttrs = Schema.decodeUnknownOption(GenAiContextAttrs)
 
 const decodeClassifyAttrs = Schema.decodeUnknownOption(GenAiClassifyAttrs)
 
@@ -82,11 +99,23 @@ const parseMediaPart = (
 
   const content = part["content"]
 
-  if (!Predicate.isString(content) || content.trim() === "") return Result.fail("malformed_messages")
+  if (!Predicate.isString(content)) return Result.fail("malformed_messages")
+
+  const trimmed = content.trim()
+
+  if (trimmed === "") return Result.fail("malformed_messages")
+
+  if (/^data:/i.test(trimmed)) {
+    const normalized = Normalize.normalizeDataUri(trimmed)
+
+    if (Option.isNone(normalized)) return Result.fail("malformed_messages")
+
+    return Result.succeed({ type: "image_url", image_url: { url: normalized.value } })
+  }
 
   const mime = Option.getOrElse(Option.filter(mimeType, (m) => m !== ""), () => "image/png")
 
-  return Result.succeed({ type: "image_url", image_url: { url: `data:${mime};base64,${content}` } })
+  return Result.succeed({ type: "image_url", image_url: { url: `data:${mime};base64,${trimmed}` } })
 }
 
 const parseContentParts = (
@@ -454,9 +483,16 @@ const extract = (
   const usage = Normalize.buildUsage({
     promptTokens: Option.fromUndefinedOr(decoded["gen_ai.usage.input_tokens"]),
     completionTokens: Option.fromUndefinedOr(decoded["gen_ai.usage.output_tokens"]),
-    cachedInputTokens: Option.fromUndefinedOr(decoded["gen_ai.usage.cache_read.input_tokens"]),
-    reasoningTokens: Option.fromUndefinedOr(decoded["gen_ai.usage.reasoning.output_tokens"]),
-    cost: Option.fromUndefinedOr(decoded["gen_ai.usage.cost_usd"]),
+    cachedInputTokens: Option.fromUndefinedOr(
+      decoded["gen_ai.usage.cache_read.input_tokens"] ??
+        decoded["gen_ai.usage.details.cache_read_tokens"]
+    ),
+    reasoningTokens: Option.fromUndefinedOr(
+      decoded["gen_ai.usage.reasoning.output_tokens"] ??
+        decoded["gen_ai.usage.reasoning_tokens"] ??
+        decoded["gen_ai.usage.details.reasoning_tokens"]
+    ),
+    cost: Option.fromUndefinedOr(decoded["gen_ai.usage.cost_usd"] ?? decoded["operation.cost"]),
     inputIncludesCacheRead: true,
     outputExcludesReasoning: false
   })
@@ -488,7 +524,7 @@ const extract = (
     usage,
     time,
     error,
-    firstTokenMs: Option.none(),
+    firstTokenMs: Option.fromUndefinedOr(decoded["gen_ai.client.operation.time_to_first_chunk"]),
     at: Normalize.spanAt(span),
     session: context.session,
     endUser: context.endUser,
@@ -513,4 +549,17 @@ const classifyUnmatched = (attrs: Schema.JsonObject): Option.Option<UnmatchedSpa
     return Option.none()
   })
 
-export const adapter: SpanAdapter = { extract, classifyUnmatched }
+const extractContext = (attrs: Schema.JsonObject): SpanContextContribution => {
+  const decoded = Option.getOrElse(decodeContextAttrs(attrs), (): typeof GenAiContextAttrs.Type => ({}))
+
+  return {
+    session: Option.map(
+      Option.fromUndefinedOr(decoded["gen_ai.conversation.id"]),
+      (id): Session => ({ id, via: "gen_ai.conversation.id" })
+    ),
+    endUser: Option.none(),
+    labels: []
+  }
+}
+
+export const adapter: SpanAdapter = { extract, classifyUnmatched, extractContext }

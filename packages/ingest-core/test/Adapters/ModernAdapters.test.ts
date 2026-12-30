@@ -27,19 +27,23 @@ const strArr = (key: string, values: ReadonlyArray<string>): Otlp.KeyValue => ({
 const makeSpan = (
   attributes: ReadonlyArray<Otlp.KeyValue>,
   overrides?: {
+    readonly spanId?: Otlp.SpanId | undefined
+    readonly parentSpanId?: Otlp.SpanId | undefined
     readonly startTimeUnixNano?: bigint | undefined
     readonly endTimeUnixNano?: bigint | undefined
+    readonly events?: ReadonlyArray<Otlp.Event> | undefined
     readonly status?: Otlp.Status | undefined
   }
 ): Otlp.Span => ({
   traceId: TRACE_ID,
-  spanId: SPAN_ID,
+  spanId: overrides?.spanId ?? SPAN_ID,
+  parentSpanId: overrides?.parentSpanId,
   name: "chat",
   kind: 3,
   startTimeUnixNano: overrides && "startTimeUnixNano" in overrides ? overrides.startTimeUnixNano : START_NS,
   endTimeUnixNano: overrides && "endTimeUnixNano" in overrides ? overrides.endTimeUnixNano : END_NS,
   attributes,
-  events: [],
+  events: overrides?.events ?? [],
   status: overrides?.status
 })
 
@@ -553,6 +557,166 @@ describe("GenAi adapter", () => {
       { role: "tool", tool_call_id: "call_2", name: "second_tool", content: "named" }
     ])
   })
+
+  it("preserves data URLs on blob parts, reads TTFT, pydantic/openai usage fallbacks, singular tool_call finish reason, and exception events", () => {
+    const dataUrl = "data:image/png;base64,iVBORw0KGgo="
+
+    const call = expectSuccess(
+      makeSpan([
+        str("gen_ai.operation.name", "chat"),
+        str("gen_ai.request.model", "gpt-5"),
+        str(
+          "gen_ai.input.messages",
+          JSON.stringify([
+            {
+              role: "user",
+              parts: [
+                { type: "blob", modality: "image", mime_type: null, content: dataUrl }
+              ]
+            }
+          ])
+        ),
+        str(
+          "gen_ai.output.messages",
+          JSON.stringify([
+            {
+              role: "assistant",
+              finish_reason: "tool_call",
+              parts: [
+                { type: "tool_call", id: "tc_1", name: "lookup", arguments: { q: "sky" } }
+              ]
+            }
+          ])
+        ),
+        dbl("gen_ai.client.operation.time_to_first_chunk", 0.312),
+        int("gen_ai.usage.input_tokens", 500n),
+        int("gen_ai.usage.output_tokens", 120n),
+        int("gen_ai.usage.details.cache_read_tokens", 100n),
+        int("gen_ai.usage.reasoning_tokens", 40n),
+        dbl("operation.cost", 0.0042)
+      ])
+    )
+
+    expect(call.messages).toEqual([
+      {
+        role: "user",
+        content: [{ type: "image_url", image_url: { url: dataUrl } }]
+      }
+    ])
+    expect(call.recorded.firstTokenMs).toBe(312)
+    expect(call.recorded.call.finish_reason).toBe("tool_calls")
+    expect(call.recorded.call.usage).toEqual({
+      prompt_tokens: 400,
+      completion_tokens: 120,
+      cached_input_tokens: 100,
+      reasoning_tokens: 40,
+      cost: 0.0042
+    })
+
+    const pydanticDetails = expectSuccess(
+      makeSpan([
+        str("gen_ai.operation.name", "chat"),
+        str("gen_ai.input.messages", JSON.stringify([{ role: "user", parts: [{ type: "text", content: "Hi" }] }])),
+        str(
+          "gen_ai.output.messages",
+          JSON.stringify([{ role: "assistant", parts: [{ type: "text", content: "Hey" }] }])
+        ),
+        int("gen_ai.usage.input_tokens", 200n),
+        int("gen_ai.usage.output_tokens", 80n),
+        int("gen_ai.usage.details.reasoning_tokens", 30n)
+      ])
+    )
+
+    expect(pydanticDetails.recorded.call.usage).toEqual({
+      prompt_tokens: 200,
+      completion_tokens: 80,
+      reasoning_tokens: 30
+    })
+
+    const errored = expectSuccess(
+      makeSpan(
+        [
+          str("gen_ai.operation.name", "chat"),
+          str("gen_ai.request.model", "gpt-5"),
+          str("gen_ai.input.messages", JSON.stringify([{ role: "user", parts: [{ type: "text", content: "Fail" }] }])),
+          dbl("gen_ai.client.operation.time_to_first_chunk", 0.5)
+        ],
+        {
+          status: { code: "error" },
+          events: [
+            {
+              name: "exception",
+              attributes: [
+                str("exception.type", "RateLimitError"),
+                str("exception.message", "Too many requests")
+              ]
+            }
+          ]
+        }
+      )
+    )
+
+    expect(errored.recorded.firstTokenMs).toBeUndefined()
+    expect(errored.recorded.call.error).toEqual({
+      type: "RateLimitError",
+      message: "Too many requests"
+    })
+  })
+
+  it("normalizes uppercase/padded blob data URLs and rejects empty data URLs", () => {
+    expectDropped(
+      makeSpan([
+        str(
+          "gen_ai.input.messages",
+          JSON.stringify([
+            {
+              role: "user",
+              parts: [{ type: "blob", modality: "image", content: "data:image/png;base64," }]
+            }
+          ])
+        )
+      ]),
+      "malformed_messages"
+    )
+
+    expectDropped(
+      makeSpan([
+        str(
+          "gen_ai.input.messages",
+          JSON.stringify([
+            {
+              role: "user",
+              parts: [{ type: "blob", modality: "image", content: "data:image/png;base64,   " }]
+            }
+          ])
+        )
+      ]),
+      "malformed_messages"
+    )
+
+    const normalized = expectSuccess(
+      makeSpan([
+        str(
+          "gen_ai.input.messages",
+          JSON.stringify([
+            {
+              role: "user",
+              parts: [
+                { type: "blob", modality: "image", content: "  DATA:image/png;base64,iVBORw0KGgo=  " }
+              ]
+            }
+          ])
+        )
+      ])
+    )
+
+    expect(normalized.messages).toEqual([
+      {
+        role: "user",
+        content: [{ type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } }]
+      }
+    ])
+  })
 })
 
 describe("OpenInference adapter", () => {
@@ -869,6 +1033,152 @@ describe("OpenInference adapter", () => {
       },
       { role: "tool", tool_call_id: "", content: "result" }
     ])
+  })
+
+  it("skips Anthropic tool_use content parts, extracts reasoning/thinking content parts, reads llm.finish_reason, and falls back to invocation_parameters.model", () => {
+    const anthropicCall = expectSuccess(
+      makeSpan([
+        str("openinference.span.kind", "LLM"),
+        str("llm.response.model_name", "claude-sonnet-4-20250514"),
+        str("llm.finish_reason", "length"),
+        strArr("gen_ai.response.finish_reasons", ["stop"]),
+        str("llm.input_messages.0.message.role", "user"),
+        str("llm.input_messages.0.message.content", "Check the weather."),
+        str("llm.input_messages.1.message.role", "assistant"),
+        str("llm.input_messages.1.message.contents.0.message_content.type", "thinking"),
+        str("llm.input_messages.1.message.contents.0.message_content.text", "I should call get_weather."),
+        str("llm.input_messages.1.message.contents.1.message_content.type", "tool_use"),
+        str("llm.input_messages.1.message.tool_calls.0.tool_call.id", "toolu_1"),
+        str("llm.input_messages.1.message.tool_calls.0.tool_call.function.name", "get_weather"),
+        str("llm.input_messages.1.message.tool_calls.0.tool_call.function.arguments", "{\"city\":\"Rome\"}"),
+        str("llm.input_messages.2.message.role", "tool"),
+        str("llm.input_messages.2.message.tool_call_id", "toolu_1"),
+        str("llm.input_messages.2.message.content", "22C"),
+        str("llm.output_messages.0.message.role", "assistant"),
+        str("llm.output_messages.0.message.contents.0.message_content.type", "reasoning"),
+        str("llm.output_messages.0.message.contents.0.message_content.text", "22C is mild."),
+        str("llm.output_messages.0.message.contents.1.message_content.type", "text"),
+        str("llm.output_messages.0.message.contents.1.message_content.text", "It is 22C in Rome."),
+        str("llm.output_messages.0.message.contents.2.message_content.type", "tool_use"),
+        str("llm.output_messages.0.message.tool_calls.0.tool_call.id", "toolu_2"),
+        str("llm.output_messages.0.message.tool_calls.0.tool_call.function.name", "log_answer"),
+        str("llm.output_messages.0.message.tool_calls.0.tool_call.function.arguments", "{}")
+      ])
+    )
+
+    expect(anthropicCall.model).toBe("claude-sonnet-4-20250514")
+    expect(anthropicCall.recorded.call.finish_reason).toBe("length")
+    expect(anthropicCall.messages).toEqual([
+      { role: "user", content: "Check the weather." },
+      {
+        role: "assistant",
+        reasoning_content: "I should call get_weather.",
+        tool_calls: [
+          {
+            id: "toolu_1",
+            type: "function",
+            name: "get_weather",
+            arguments: "{\"city\":\"Rome\"}"
+          }
+        ]
+      },
+      { role: "tool", tool_call_id: "toolu_1", name: "get_weather", content: "22C" }
+    ])
+    expect(anthropicCall.reply).toEqual({
+      role: "assistant",
+      content: "It is 22C in Rome.",
+      reasoning_content: "22C is mild.",
+      tool_calls: [
+        {
+          id: "toolu_2",
+          type: "function",
+          name: "log_answer",
+          arguments: "{}"
+        }
+      ]
+    })
+
+    const errorWithInvocationModel = expectSuccess(
+      makeSpan(
+        [
+          str("openinference.span.kind", "LLM"),
+          str("llm.invocation_parameters", JSON.stringify({ model: "gpt-4.1", temperature: 0 })),
+          str("llm.input_messages.0.message.role", "user"),
+          str("llm.input_messages.0.message.content", "Hello")
+        ],
+        {
+          status: { code: "error", message: "Upstream 500" }
+        }
+      )
+    )
+
+    expect(errorWithInvocationModel.model).toBe("gpt-4.1")
+    expect(errorWithInvocationModel.recorded.call.sampling).toEqual({ temperature: 0 })
+    expect(errorWithInvocationModel.recorded.call.error).toEqual({ type: "error", message: "Upstream 500" })
+  })
+
+  it("restricts tool_use/reasoning to assistant, falls back to contents.j.tool_call, reads message_content.content, and prefers response models over request models", () => {
+    expectDropped(
+      makeSpan([
+        str("openinference.span.kind", "LLM"),
+        str("llm.input_messages.0.message.role", "user"),
+        str("llm.input_messages.0.message.contents.0.message_content.type", "tool_use")
+      ]),
+      "unsupported_content"
+    )
+
+    expectDropped(
+      makeSpan([
+        str("openinference.span.kind", "LLM"),
+        str("llm.input_messages.0.message.role", "user"),
+        str("llm.input_messages.0.message.contents.0.message_content.type", "reasoning"),
+        str("llm.input_messages.0.message.contents.0.message_content.text", "secret")
+      ]),
+      "unsupported_content"
+    )
+
+    expectDropped(
+      makeSpan([
+        str("openinference.span.kind", "LLM"),
+        str("llm.output_messages.0.message.role", "assistant"),
+        str("llm.output_messages.0.message.contents.0.message_content.type", "tool_use")
+      ]),
+      "malformed_messages"
+    )
+
+    const fallbackAndContent = expectSuccess(
+      makeSpan([
+        str("openinference.span.kind", "LLM"),
+        str("llm.request.model_name", "gpt-4.1-request"),
+        str("llm.invocation_parameters", JSON.stringify({ model: "gpt-4.1-params" })),
+        str("gen_ai.response.model", "gpt-4.1-2025-04-14"),
+        str("llm.input_messages.0.message.role", "user"),
+        str("llm.input_messages.0.message.contents.0.message_content.type", "text"),
+        str("llm.input_messages.0.message.contents.0.message_content.content", "Look up flights"),
+        str("llm.output_messages.0.message.role", "assistant"),
+        str("llm.output_messages.0.message.contents.0.message_content.type", "reasoning"),
+        str("llm.output_messages.0.message.contents.0.message_content.content", "Calling search_flights."),
+        str("llm.output_messages.0.message.contents.1.message_content.type", "tool_use"),
+        str("llm.output_messages.0.message.contents.1.tool_call.id", "tc_nested"),
+        str("llm.output_messages.0.message.contents.1.tool_call.function.name", "search_flights"),
+        str("llm.output_messages.0.message.contents.1.tool_call.function.arguments", "{\"to\":\"SFO\"}")
+      ])
+    )
+
+    expect(fallbackAndContent.model).toBe("gpt-4.1-2025-04-14")
+    expect(fallbackAndContent.messages).toEqual([{ role: "user", content: "Look up flights" }])
+    expect(fallbackAndContent.reply).toEqual({
+      role: "assistant",
+      reasoning_content: "Calling search_flights.",
+      tool_calls: [
+        {
+          id: "tc_nested",
+          type: "function",
+          name: "search_flights",
+          arguments: "{\"to\":\"SFO\"}"
+        }
+      ]
+    })
   })
 })
 
@@ -1259,5 +1569,127 @@ describe("VercelAi adapter", () => {
       },
       { role: "tool", tool_call_id: "", content: "done" }
     ])
+  })
+
+  it("propagates v7 ai.settings.context from root invoke_agent to child gen_ai chat span and reads v7 legacy context and token details", () => {
+    const rootId = Otlp.SpanId.make("1111111111111111")
+    const childId = Otlp.SpanId.make("2222222222222222")
+
+    const batch = Ingest.extractOtlp({
+      resourceSpans: [{
+        scopeSpans: [{
+          spans: [
+            makeSpan(
+              [
+                str("gen_ai.operation.name", "invoke_agent"),
+                str("ai.settings.context.sessionId", "v7_sess_01"),
+                str("ai.settings.context.userId", "v7_user_01"),
+                str("ai.settings.context.env", "prod")
+              ],
+              { spanId: rootId }
+            ),
+            makeSpan(
+              [
+                str("gen_ai.operation.name", "chat"),
+                str("gen_ai.request.model", "gpt-5"),
+                str(
+                  "gen_ai.input.messages",
+                  JSON.stringify([{ role: "user", parts: [{ type: "text", content: "Hi" }] }])
+                ),
+                str(
+                  "gen_ai.output.messages",
+                  JSON.stringify([{ role: "assistant", parts: [{ type: "text", content: "Hello" }] }])
+                )
+              ],
+              { spanId: childId, parentSpanId: rootId }
+            )
+          ]
+        }]
+      }]
+    })
+
+    expect(batch.dropped).toEqual({ ...IngestCall.emptyDroppedCounts(), not_llm_span: 1 })
+    expect(batch.calls).toHaveLength(1)
+
+    const childCall = batch.calls[0]!
+
+    expect(isValidIngestedCall(childCall)).toBe(true)
+    expect(childCall.dialect).toBe("gen_ai")
+    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: SessionVia literal for Vercel context sessionId
+    expect(childCall.session).toEqual({ id: "v7_sess_01", via: "session_id" })
+    expect(childCall.endUser).toBe("v7_user_01")
+    expect(childCall.labels).toEqual({ env: "prod" })
+
+    const v7Legacy = expectSuccess(
+      makeSpan([
+        str("ai.operationId", "ai.generateText.doGenerate"),
+        str("ai.model.id", "claude-sonnet-4"),
+        str("ai.settings.context.sessionId", "v7_legacy_sess"),
+        str("ai.settings.context.userId", "v7_legacy_user"),
+        str("ai.settings.context.env", "preview"),
+        str("ai.prompt.messages", JSON.stringify([{ role: "user", content: "Hi" }])),
+        str("ai.response.text", "Hello"),
+        int("ai.usage.inputTokens", 900n),
+        int("ai.usage.outputTokens", 200n),
+        int("ai.usage.inputTokenDetails.cacheReadTokens", 300n),
+        int("ai.usage.outputTokenDetails.reasoningTokens", 50n)
+      ])
+    )
+
+    expect(v7Legacy.dialect).toBe("vercel_ai")
+    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: SessionVia literal for Vercel context sessionId
+    expect(v7Legacy.session).toEqual({ id: "v7_legacy_sess", via: "session_id" })
+    expect(v7Legacy.endUser).toBe("v7_legacy_user")
+    expect(v7Legacy.labels).toEqual({ env: "preview" })
+    expect(v7Legacy.recorded.call.usage).toEqual({
+      prompt_tokens: 600,
+      completion_tokens: 200,
+      cached_input_tokens: 300,
+      reasoning_tokens: 50
+    })
+  })
+
+  it("gives metadata labels deterministic precedence over settings.context, prefers structured token details over flat aliases, and suppresses firstTokenMs on errored spans without reply", () => {
+    const call = expectSuccess(
+      makeSpan([
+        str("ai.operationId", "ai.streamText.doStream"),
+        str("ai.telemetry.metadata.env", "prod"),
+        str("ai.settings.context.env", "preview"),
+        str("ai.settings.context.region", "us-east"),
+        str("ai.prompt.messages", JSON.stringify([{ role: "user", content: "Hello" }])),
+        str("ai.response.text", "World"),
+        int("ai.usage.inputTokens", 500n),
+        int("ai.usage.outputTokens", 100n),
+        int("ai.usage.cachedInputTokens", 0n),
+        int("ai.usage.inputTokenDetails.cacheReadTokens", 80n),
+        int("ai.usage.reasoningTokens", 0n),
+        int("ai.usage.outputTokenDetails.reasoningTokens", 25n)
+      ])
+    )
+
+    expect(call.labels).toEqual({ env: "prod", region: "us-east" })
+    expect(call.recorded.call.usage).toEqual({
+      prompt_tokens: 420,
+      completion_tokens: 100,
+      cached_input_tokens: 80,
+      reasoning_tokens: 25
+    })
+
+    const erroredStream = expectSuccess(
+      makeSpan(
+        [
+          str("ai.operationId", "ai.streamText.doStream"),
+          str("ai.prompt.messages", JSON.stringify([{ role: "user", content: "Stream this" }])),
+          dbl("ai.response.msToFirstChunk", 180)
+        ],
+        {
+          status: { code: "error", message: "Stream aborted" }
+        }
+      )
+    )
+
+    expect(erroredStream.reply).toBeUndefined()
+    expect(erroredStream.recorded.firstTokenMs).toBeUndefined()
+    expect(erroredStream.recorded.call.error).toEqual({ type: "error", message: "Stream aborted" })
   })
 })

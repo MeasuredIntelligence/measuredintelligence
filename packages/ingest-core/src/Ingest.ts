@@ -1,5 +1,5 @@
 import { Ids as EvalsIds } from "@measuredintelligence/evals-core/schemas"
-import { Match, Option, Predicate, Record as Rec, Result, Schema } from "effect"
+import { Match, Option, Predicate, Result, Schema } from "effect"
 import * as Braintrust from "./Adapters/Braintrust.ts"
 import * as BraintrustExport from "./Adapters/BraintrustExport.ts"
 import * as GenAi from "./Adapters/GenAi.ts"
@@ -18,16 +18,7 @@ import {
   SpanDialect
 } from "./IngestCall.ts"
 import type { RowExtractor, SpanAdapter, TraceContext } from "./internal/adapter.ts"
-import {
-  mergeLabels,
-  normalizeTraceKey,
-  soft,
-  StringArrayCoerced,
-  tagEntries,
-  TrimmedEndUserId,
-  TrimmedSessionId
-} from "./internal/ingestNormalize.ts"
-import { END_USER_ATTR_KEYS, sessionViaAttrKeys } from "./internal/sessionAttrs.ts"
+import { mergeLabels, normalizeTraceKey, soft, TrimmedEndUserId, TrimmedSessionId } from "./internal/ingestNormalize.ts"
 import * as Otlp from "./Otlp.ts"
 
 export { normalizeTraceKey }
@@ -48,19 +39,14 @@ const rowAdapters: Readonly<Record<RowDialect, RowExtractor>> = {
 
 const ORDERED_SPAN_DIALECTS: ReadonlyArray<SpanDialect> = SpanDialect.literals
 
-const ORDERED_SESSION_VIAS = Rec.keys(sessionViaAttrKeys)
-
-const decodeSessionId = Schema.decodeUnknownOption(TrimmedSessionId)
-
-const decodeEndUserId = Schema.decodeUnknownOption(TrimmedEndUserId)
-
-const ContextMetaAttrs = Schema.Struct({
-  "langfuse.trace.tags": soft(StringArrayCoerced),
-  "tag.tags": soft(StringArrayCoerced),
+const GenericContextAttrs = Schema.Struct({
+  "session.id": soft(TrimmedSessionId),
+  "enduser.id": soft(TrimmedEndUserId),
+  "user.id": soft(TrimmedEndUserId),
   "measured.model": soft(Schema.Trim.pipe(Schema.decodeTo(EvalsIds.ModelId)))
 })
 
-const decodeContextMetaAttrs = Schema.decodeUnknownOption(ContextMetaAttrs)
+const decodeGenericContextAttrs = Schema.decodeUnknownOption(GenericContextAttrs)
 
 const emptyContext = (traceKey: TraceKey): TraceContext => ({
   traceKey,
@@ -70,65 +56,90 @@ const emptyContext = (traceKey: TraceKey): TraceContext => ({
   catalogModelHint: Option.none()
 })
 
-const sessionFromAttrs = (attrs: Schema.JsonObject): Option.Option<Session> => {
-  for (const via of ORDERED_SESSION_VIAS) {
-    for (const key of sessionViaAttrKeys[via]) {
-      const valid = decodeSessionId(attrs[key])
+const sessionPriority = (session: Session): number =>
+  Match.value(session.via).pipe(
+    Match.when("gen_ai.conversation.id", () => 0),
+    Match.when("langfuse.session_id", () => 1),
+    Match.when("session_id", () => 3),
+    Match.exhaustive
+  )
 
-      if (Option.isSome(valid)) return Option.some({ id: valid.value, via })
+const extractSpanContext = (attrs: Schema.JsonObject) => {
+  const generic = Option.getOrElse(decodeGenericContextAttrs(attrs), (): typeof GenericContextAttrs.Type => ({}))
+
+  let bestSession: Option.Option<Session> = Option.map(
+    Option.fromUndefinedOr(generic["session.id"]),
+    (id): Session => ({ id, via: "session_id" })
+  )
+
+  let bestPriority = Option.isSome(bestSession) ? 2 : 99
+  let adapterEndUser: Option.Option<EvalsIds.EndUserId> = Option.none()
+  const adapterLabelEntries: Array<readonly [string, string]> = []
+
+  for (const dialect of ORDERED_SPAN_DIALECTS) {
+    const contribution = spanAdapters[dialect].extractContext(attrs)
+
+    if (Option.isSome(contribution.session)) {
+      const rank = sessionPriority(contribution.session.value)
+
+      if (rank < bestPriority) {
+        bestSession = contribution.session
+        bestPriority = rank
+      }
     }
+
+    if (Option.isNone(adapterEndUser) && Option.isSome(contribution.endUser)) adapterEndUser = contribution.endUser
+
+    if (contribution.labels.length > 0) adapterLabelEntries.push(...contribution.labels)
   }
 
-  return Option.none()
-}
-
-const endUserFromAttrs = (attrs: Schema.JsonObject): Option.Option<EvalsIds.EndUserId> => {
-  for (const key of END_USER_ATTR_KEYS) {
-    const valid = decodeEndUserId(attrs[key])
-
-    if (Option.isSome(valid)) return valid
-  }
-
-  return Option.none()
-}
-
-const extractContextMeta = (attrs: Schema.JsonObject) => {
-  const decoded = Option.getOrElse(decodeContextMetaAttrs(attrs), (): typeof ContextMetaAttrs.Type => ({}))
-  const entries: Array<readonly [string, string]> = []
-
-  if (decoded["langfuse.trace.tags"] !== undefined) entries.push(...tagEntries(decoded["langfuse.trace.tags"]))
-
-  if (decoded["tag.tags"] !== undefined) entries.push(...tagEntries(decoded["tag.tags"]))
+  const measuredEntries: Array<readonly [string, string]> = []
 
   for (const [key, value] of Object.entries(attrs)) {
     if (key.startsWith("measured.labels.") && Predicate.isString(value)) {
-      entries.push([key.slice("measured.labels.".length), value])
+      measuredEntries.push([key.slice("measured.labels.".length), value])
     }
   }
 
+  const measuredLabels = mergeLabels({}, measuredEntries)
+  const fallbackLabels = mergeLabels({}, adapterLabelEntries)
+
+  const labels = mergeLabels(
+    measuredLabels,
+    Object.entries(fallbackLabels).filter(([key]) => !(key in measuredLabels))
+  )
+
+  const genericEndUser = Option.fromUndefinedOr(generic["enduser.id"] ?? generic["user.id"])
+
   return {
-    labels: mergeLabels({}, entries),
-    catalogModelHint: Option.fromUndefinedOr(decoded["measured.model"])
+    session: bestSession,
+    endUser: Option.orElse(genericEndUser, () => adapterEndUser),
+    labels,
+    catalogModelHint: Option.fromUndefinedOr(generic["measured.model"])
   }
 }
 
-const mergeFallbackSessionAndUser = (base: TraceContext, attrs: Schema.JsonObject): TraceContext => ({
-  traceKey: base.traceKey,
-  session: Option.orElse(base.session, () => sessionFromAttrs(attrs)),
-  endUser: Option.orElse(base.endUser, () => endUserFromAttrs(attrs)),
-  labels: base.labels,
-  catalogModelHint: base.catalogModelHint
-})
-
-const overrideContext = (base: TraceContext, attrs: Schema.JsonObject): TraceContext => {
-  const { catalogModelHint, labels } = extractContextMeta(attrs)
+const mergeFallbackSessionAndUser = (base: TraceContext, attrs: Schema.JsonObject): TraceContext => {
+  const extracted = extractSpanContext(attrs)
 
   return {
     traceKey: base.traceKey,
-    session: Option.orElse(sessionFromAttrs(attrs), () => base.session),
-    endUser: Option.orElse(endUserFromAttrs(attrs), () => base.endUser),
-    labels: mergeLabels(base.labels, Object.entries(labels)),
-    catalogModelHint: Option.orElse(catalogModelHint, () => base.catalogModelHint)
+    session: Option.orElse(base.session, () => extracted.session),
+    endUser: Option.orElse(base.endUser, () => extracted.endUser),
+    labels: base.labels,
+    catalogModelHint: base.catalogModelHint
+  }
+}
+
+const overrideContext = (base: TraceContext, attrs: Schema.JsonObject): TraceContext => {
+  const extracted = extractSpanContext(attrs)
+
+  return {
+    traceKey: base.traceKey,
+    session: Option.orElse(extracted.session, () => base.session),
+    endUser: Option.orElse(extracted.endUser, () => base.endUser),
+    labels: mergeLabels(base.labels, Object.entries(extracted.labels)),
+    catalogModelHint: Option.orElse(extracted.catalogModelHint, () => base.catalogModelHint)
   }
 }
 

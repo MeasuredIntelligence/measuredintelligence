@@ -4,6 +4,12 @@ import { ExternalSpanId } from "../Ids.ts"
 import type { Session } from "../IngestCall.ts"
 import type { RowExtractor } from "../internal/adapter.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
+import {
+  costFromLangfuseDetails,
+  LangfuseCostDetails,
+  LangfuseUsageDetails,
+  usageFromLangfuseDetails
+} from "../internal/langfuse.ts"
 
 const TrimmedExternalSpanId = Schema.Trim.pipe(Schema.decodeTo(ExternalSpanId))
 
@@ -31,8 +37,8 @@ const Row = Schema.Struct({
   provided_model_name: Normalize.soft(Normalize.TrimmedModelName),
   model: Normalize.soft(Normalize.TrimmedModelName),
   model_parameters: Normalize.soft(Normalize.jsonOrJsonString(Normalize.SamplingInput)),
-  usage_details: Normalize.soft(Normalize.jsonOrJsonString(Normalize.LangfuseUsageDetails)),
-  cost_details: Normalize.soft(Normalize.jsonOrJsonString(Normalize.LangfuseCostDetails)),
+  usage_details: Normalize.soft(Normalize.jsonOrJsonString(LangfuseUsageDetails)),
+  cost_details: Normalize.soft(Normalize.jsonOrJsonString(LangfuseCostDetails)),
   start_time: Normalize.soft(Normalize.FlexTimestamp),
   end_time: Normalize.soft(Normalize.FlexTimestamp),
   completion_start_time: Normalize.soft(Normalize.FlexTimestamp),
@@ -119,11 +125,11 @@ export const extractRow: RowExtractor = (raw) => {
   const finishReason = Normalize.normalizeFinishReason(rawFinishReason, reply, Option.isSome(error))
   const model = Option.fromUndefinedOr(row.provided_model_name ?? row.model)
   const sampling = Option.flatMap(Option.fromUndefinedOr(row.model_parameters), Normalize.samplingFromInput)
-  const cost = Option.flatMap(Option.fromUndefinedOr(row.cost_details), Normalize.costFromLangfuseDetails)
+  const cost = Option.flatMap(Option.fromUndefinedOr(row.cost_details), costFromLangfuseDetails)
 
   const usage = Option.flatMap(
     Option.fromUndefinedOr(row.usage_details),
-    (details) => Normalize.usageFromLangfuseDetails(details, cost)
+    (details) => usageFromLangfuseDetails(details, cost)
   )
 
   const startMs = Option.fromUndefinedOr(row.start_time)

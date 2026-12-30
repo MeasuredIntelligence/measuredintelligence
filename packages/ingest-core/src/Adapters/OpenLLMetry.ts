@@ -1,17 +1,26 @@
 import { type Message, type Sampling, Tool, type Usage, Wire } from "@measuredintelligence/evals-core/schemas"
 import { Match, Option, Predicate, Result, Schema, Struct } from "effect"
-import type { DropReason } from "../IngestCall.ts"
-import type { ExtractedCall, SpanAdapter, TraceContext, UnmatchedSpan } from "../internal/adapter.ts"
+import type { DropReason, Session } from "../IngestCall.ts"
+import {
+  emptyContextContribution,
+  type ExtractedCall,
+  type SpanAdapter,
+  type SpanContextContribution,
+  type TraceContext,
+  type UnmatchedSpan
+} from "../internal/adapter.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
 import * as Otlp from "../Otlp.ts"
 
-const GEN_AI_EVENT_NAMES: ReadonlySet<string> = new Set([
+const GenAiEventName = Schema.Literals([
   "gen_ai.system.message",
   "gen_ai.user.message",
   "gen_ai.assistant.message",
   "gen_ai.tool.message",
   "gen_ai.choice"
 ])
+
+const isGenAiEventName = Schema.is(GenAiEventName)
 
 const normalizePromptRole = (raw: string): Option.Option<Message.Role> =>
   Match.value(raw.toLowerCase()).pipe(
@@ -31,6 +40,31 @@ const COMPLETION_INDEX_RE = /^gen_ai\.completion\.(\d+)\.(.+)$/
 const TOOL_CALL_INDEX_RE = /^tool_calls\.(\d+)\.(.+)$/
 
 const FUNCTION_INDEX_RE = /^llm\.request\.functions\.(\d+)\.(.+)$/
+
+const OpenLLMetryContextAttrs = Schema.Struct({
+  "traceloop.association.properties.session_id": Normalize.soft(Normalize.TrimmedSessionId),
+  "langsmith.metadata.session_id": Normalize.soft(Normalize.TrimmedSessionId),
+  "langsmith.trace.session_id": Normalize.soft(Normalize.TrimmedSessionId),
+  "traceloop.association.properties.user_id": Normalize.soft(Normalize.TrimmedEndUserId),
+  "langsmith.metadata.user_id": Normalize.soft(Normalize.TrimmedEndUserId)
+})
+
+const decodeOpenLLMetryContextAttrs = Schema.decodeUnknownOption(OpenLLMetryContextAttrs)
+
+const LangSmithUsageMetadata = Schema.Struct({
+  input_tokens: Normalize.soft(Normalize.FiniteCoerced),
+  output_tokens: Normalize.soft(Normalize.FiniteCoerced),
+  input_token_details: Normalize.soft(Schema.Struct({ cache_read: Normalize.soft(Normalize.FiniteCoerced) })),
+  output_token_details: Normalize.soft(Schema.Struct({ reasoning: Normalize.soft(Normalize.FiniteCoerced) }))
+})
+
+const CompletionUsageContainer = Schema.Struct({
+  usage_metadata: Normalize.soft(Normalize.jsonOrJsonString(LangSmithUsageMetadata))
+})
+
+const decodeCompletionUsageContainer = Schema.decodeUnknownOption(CompletionUsageContainer)
+
+const decodeSamplingInput = Schema.decodeUnknownOption(Normalize.SamplingInput)
 
 const SpanKindAttrs = Schema.Struct({
   "traceloop.span.kind": Normalize.soft(Normalize.TrimmedNonEmpty),
@@ -57,6 +91,11 @@ const OpenLLMetryAttrs = SpanKindAttrs.mapFields(
     "gen_ai.response.model": Normalize.soft(Normalize.TrimmedModelName),
     "gen_ai.request.model": Normalize.soft(Normalize.TrimmedModelName),
     "langsmith.metadata.ls_model_name": Normalize.soft(Normalize.TrimmedModelName),
+    "langsmith.metadata.usage_metadata": Normalize.soft(Normalize.jsonOrJsonString(LangSmithUsageMetadata)),
+    "langsmith.metadata.ls_temperature": Normalize.soft(Normalize.FiniteCoerced),
+    "langsmith.metadata.ls_max_tokens": Normalize.soft(Normalize.RoundedInt),
+    "langsmith.metadata.ls_top_p": Normalize.soft(Normalize.FiniteCoerced),
+    "langsmith.metadata.ls_stop": Normalize.soft(Normalize.StringArrayCoerced),
     "gen_ai.usage.input_tokens": Normalize.soft(Normalize.FiniteCoerced),
     "gen_ai.usage.prompt_tokens": Normalize.soft(Normalize.FiniteCoerced),
     "gen_ai.usage.output_tokens": Normalize.soft(Normalize.FiniteCoerced),
@@ -205,7 +244,7 @@ const hasIndexedMessages = (attrs: Schema.JsonObject): boolean => {
 }
 
 const hasGenAiEvents = (events: ReadonlyArray<Otlp.Event>): boolean =>
-  events.some((event) => GEN_AI_EVENT_NAMES.has(event.name))
+  events.some((event) => isGenAiEventName(event.name))
 
 const isNonLlmKind = (decoded: SpanKindAttrs): boolean => {
   const traceloop = decoded["traceloop.span.kind"]
@@ -365,6 +404,49 @@ const parseIndexedToolCalls = (
   return Result.succeed(calls)
 }
 
+const parseIndexedBlockContent = (
+  role: Message.Role,
+  fields: Schema.JsonObject,
+  decoded: IndexedMessageBucket,
+  toolNames: Map<string, Tool.Name>
+): Option.Option<Result.Result<ReadonlyArray<Message.Message>, DropReason>> =>
+  Option.flatMap(decodeTypedBlockContent(fields), (blockContent) => {
+    const candidate = Wire.compact<Schema.JsonObject>({
+      role,
+      content: blockContent.content,
+      tool_call_id: decoded.tool_call_id,
+      name: decoded.name
+    })
+
+    const vendorParsed = Normalize.parseVendorMessageArray([candidate], Option.none())
+
+    if (Result.isSuccess(vendorParsed)) {
+      const enriched = vendorParsed.success.map((msg): Message.Message => {
+        if (msg.role === "assistant") {
+          for (const tc of msg.tool_calls ?? []) {
+            if (tc.id !== "") toolNames.set(tc.id, tc.name)
+          }
+
+          return msg
+        }
+
+        if (msg.role === "tool" && msg.name == null && msg.tool_call_id !== "") {
+          const inferred = toolNames.get(msg.tool_call_id)
+
+          return inferred !== undefined ? { ...msg, name: inferred } : msg
+        }
+
+        return msg
+      })
+
+      return Option.some(Result.succeed(enriched))
+    }
+
+    return vendorParsed.failure === "unsupported_content"
+      ? Option.some(Result.fail("unsupported_content"))
+      : Option.none()
+  })
+
 const parseIndexedMessage = (
   fields: Schema.JsonObject,
   toolNames: Map<string, Tool.Name>
@@ -407,76 +489,60 @@ const parseIndexedMessage = (
         : "user"
   )
 
-  if (role === "assistant") {
-    const assistant = Option.getOrElse(
-      buildAssistantReply(Option.fromUndefinedOr(decoded.content), toolCalls, explicitReasoning),
-      (): Message.Assistant => ({ role: "assistant" })
-    )
+  return Match.value(role).pipe(
+    Match.when("assistant", (): Result.Result<ReadonlyArray<Message.Message>, DropReason> => {
+      const assistant = Option.getOrElse(
+        buildAssistantReply(Option.fromUndefinedOr(decoded.content), toolCalls, explicitReasoning),
+        (): Message.Assistant => ({ role: "assistant" })
+      )
 
-    for (const tc of assistant.tool_calls ?? []) {
-      if (tc.id !== "") toolNames.set(tc.id, tc.name)
-    }
+      for (const tc of assistant.tool_calls ?? []) {
+        if (tc.id !== "") toolNames.set(tc.id, tc.name)
+      }
 
-    return Result.succeed([assistant])
-  }
+      return Result.succeed([assistant])
+    }),
+    Match.when(
+      "system",
+      (): Result.Result<ReadonlyArray<Message.Message>, DropReason> =>
+        Option.getOrElse(parseIndexedBlockContent("system", fields, decoded, toolNames), () => {
+          const text = decoded.content !== undefined ? rawTextOfJson(decoded.content) : ""
 
-  const blockContent = decodeTypedBlockContent(fields)
+          return Result.succeed([{ role: "system", content: text }])
+        })
+    ),
+    Match.when(
+      "tool",
+      (): Result.Result<ReadonlyArray<Message.Message>, DropReason> =>
+        Option.getOrElse(parseIndexedBlockContent("tool", fields, decoded, toolNames), () => {
+          const text = decoded.content !== undefined ? rawTextOfJson(decoded.content) : ""
+          const callId = decoded.tool_call_id ?? ""
 
-  if (Option.isSome(blockContent)) {
-    const candidate = Wire.compact<Schema.JsonObject>({
-      role,
-      content: blockContent.value.content,
-      tool_call_id: decoded.tool_call_id,
-      name: decoded.name
-    })
+          const resolvedName = decoded.name !== undefined
+            ? Tool.Name.make(decoded.name)
+            : callId !== ""
+            ? toolNames.get(callId)
+            : undefined
 
-    const vendorParsed = Normalize.parseVendorMessageArray([candidate], Option.none())
+          return Result.succeed([Wire.compact<Message.Tool>({
+            role: "tool",
+            tool_call_id: callId,
+            content: text,
+            name: resolvedName
+          })])
+        })
+    ),
+    Match.when(
+      "user",
+      (): Result.Result<ReadonlyArray<Message.Message>, DropReason> =>
+        Option.getOrElse(parseIndexedBlockContent("user", fields, decoded, toolNames), () => {
+          const text = decoded.content !== undefined ? rawTextOfJson(decoded.content) : ""
 
-    if (Option.isSome(vendorParsed)) {
-      const enriched = vendorParsed.value.map((msg): Message.Message => {
-        if (msg.role === "assistant") {
-          for (const tc of msg.tool_calls ?? []) {
-            if (tc.id !== "") toolNames.set(tc.id, tc.name)
-          }
-
-          return msg
-        }
-
-        if (msg.role === "tool" && msg.name == null && msg.tool_call_id !== "") {
-          const inferred = toolNames.get(msg.tool_call_id)
-
-          return inferred !== undefined ? { ...msg, name: inferred } : msg
-        }
-
-        return msg
-      })
-
-      return Result.succeed(enriched)
-    }
-  }
-
-  const text = decoded.content !== undefined ? rawTextOfJson(decoded.content) : ""
-
-  if (role === "system") return Result.succeed([{ role: "system", content: text }])
-
-  if (role === "tool") {
-    const callId = decoded.tool_call_id ?? ""
-
-    const resolvedName = decoded.name !== undefined
-      ? Tool.Name.make(decoded.name)
-      : callId !== ""
-      ? toolNames.get(callId)
-      : undefined
-
-    return Result.succeed([Wire.compact<Message.Tool>({
-      role: "tool",
-      tool_call_id: callId,
-      content: text,
-      name: resolvedName
-    })])
-  }
-
-  return Result.succeed([{ role: "user", content: text }])
+          return Result.succeed([{ role: "user", content: text }])
+        })
+    ),
+    Match.exhaustive
+  )
 }
 
 const parseIndexedCompletion = (
@@ -605,87 +671,94 @@ const parseSpanEvents = (
   let chosenIndex = Number.POSITIVE_INFINITY
 
   for (const event of events) {
-    if (!GEN_AI_EVENT_NAMES.has(event.name)) continue
+    const eventName = event.name
+
+    if (!isGenAiEventName(eventName)) continue
 
     const eventAttrs = Otlp.attributesAsJson(event.attributes)
 
-    if (event.name === "gen_ai.system.message") {
-      const content = eventAttrs["content"] !== undefined ? rawTextOfJson(eventAttrs["content"]) : ""
-      messages.push({ role: "system", content })
-      continue
-    }
+    const failure = Match.value(eventName).pipe(
+      Match.when("gen_ai.system.message", (): Option.Option<DropReason> => {
+        const content = eventAttrs["content"] !== undefined ? rawTextOfJson(eventAttrs["content"]) : ""
+        messages.push({ role: "system", content })
 
-    if (event.name === "gen_ai.user.message") {
-      const content = eventAttrs["content"] !== undefined ? rawTextOfJson(eventAttrs["content"]) : ""
-      messages.push({ role: "user", content })
-      continue
-    }
+        return Option.none()
+      }),
+      Match.when("gen_ai.user.message", (): Option.Option<DropReason> => {
+        const content = eventAttrs["content"] !== undefined ? rawTextOfJson(eventAttrs["content"]) : ""
+        messages.push({ role: "user", content })
 
-    if (event.name === "gen_ai.assistant.message") {
-      const decoded = Option.getOrElse(decodeChoiceMessage(eventAttrs), (): ChoiceMessage => ({}))
-      const parsed = parseEventAssistant(decoded)
+        return Option.none()
+      }),
+      Match.when("gen_ai.assistant.message", (): Option.Option<DropReason> => {
+        const decoded = Option.getOrElse(decodeChoiceMessage(eventAttrs), (): ChoiceMessage => ({}))
+        const parsed = parseEventAssistant(decoded)
 
-      if (Result.isFailure(parsed)) return Result.fail(parsed.failure)
+        if (Result.isFailure(parsed)) return Option.some(parsed.failure)
 
-      const assistant = Option.getOrElse(parsed.success, (): Message.Assistant => ({ role: "assistant" }))
+        const assistant = Option.getOrElse(parsed.success, (): Message.Assistant => ({ role: "assistant" }))
 
-      for (const tc of assistant.tool_calls ?? []) {
-        if (tc.id !== "") toolNames.set(tc.id, tc.name)
-      }
+        for (const tc of assistant.tool_calls ?? []) {
+          if (tc.id !== "") toolNames.set(tc.id, tc.name)
+        }
 
-      messages.push(assistant)
+        messages.push(assistant)
 
-      continue
-    }
+        return Option.none()
+      }),
+      Match.when("gen_ai.tool.message", (): Option.Option<DropReason> => {
+        const decoded = Option.getOrElse(decodeToolEventAttrs(eventAttrs), (): ToolEventAttrs => ({}))
+        const callId = decoded.id ?? decoded.tool_call_id ?? ""
+        const content = decoded.content !== undefined ? rawTextOfJson(decoded.content) : ""
 
-    if (event.name === "gen_ai.tool.message") {
-      const decoded = Option.getOrElse(decodeToolEventAttrs(eventAttrs), (): ToolEventAttrs => ({}))
-      const callId = decoded.id ?? decoded.tool_call_id ?? ""
-      const content = decoded.content !== undefined ? rawTextOfJson(decoded.content) : ""
+        const resolvedName = decoded.name !== undefined
+          ? Tool.Name.make(decoded.name)
+          : callId !== ""
+          ? toolNames.get(callId)
+          : undefined
 
-      const resolvedName = decoded.name !== undefined
-        ? Tool.Name.make(decoded.name)
-        : callId !== ""
-        ? toolNames.get(callId)
-        : undefined
+        messages.push(Wire.compact<Message.Tool>({
+          role: "tool",
+          tool_call_id: callId,
+          content,
+          name: resolvedName
+        }))
 
-      messages.push(Wire.compact<Message.Tool>({
-        role: "tool",
-        tool_call_id: callId,
-        content,
-        name: resolvedName
-      }))
+        return Option.none()
+      }),
+      Match.when("gen_ai.choice", (): Option.Option<DropReason> => {
+        const decoded = Option.getOrElse(decodeChoiceEventAttrs(eventAttrs), (): ChoiceEventAttrs => ({}))
 
-      continue
-    }
+        if (Object.hasOwn(eventAttrs, "index") && decoded.index === undefined) return Option.none()
 
-    if (event.name === "gen_ai.choice") {
-      const decoded = Option.getOrElse(decodeChoiceEventAttrs(eventAttrs), (): ChoiceEventAttrs => ({}))
+        const idx = decoded.index ?? 0
 
-      if (Object.hasOwn(eventAttrs, "index") && decoded.index === undefined) continue
+        if (idx >= chosenIndex) return Option.none()
 
-      const idx = decoded.index ?? 0
+        chosenIndex = idx
+        finishReason = Option.fromUndefinedOr(decoded.finish_reason)
 
-      if (idx >= chosenIndex) continue
+        const target: ChoiceMessage = decoded.message !== undefined
+          ? decoded.message
+          : Wire.compact<ChoiceMessage>({
+            content: decoded.content,
+            tool_calls: decoded.tool_calls,
+            reasoning_content: decoded.reasoning_content,
+            reasoning: decoded.reasoning
+          })
 
-      chosenIndex = idx
-      finishReason = Option.fromUndefinedOr(decoded.finish_reason)
+        const parsed = parseEventAssistant(target)
 
-      const target: ChoiceMessage = decoded.message !== undefined
-        ? decoded.message
-        : Wire.compact<ChoiceMessage>({
-          content: decoded.content,
-          tool_calls: decoded.tool_calls,
-          reasoning_content: decoded.reasoning_content,
-          reasoning: decoded.reasoning
-        })
+        if (Result.isFailure(parsed)) return Option.some(parsed.failure)
 
-      const parsed = parseEventAssistant(target)
+        reply = parsed.success
 
-      if (Result.isFailure(parsed)) return Result.fail(parsed.failure)
+        return Option.none()
+      }),
+      Match.exhaustive
+    )
 
-      reply = parsed.success
-    }
+    if (Option.isSome(failure)) return Result.fail(failure.value)
   }
 
   return Result.succeed({ messages, reply, finishReason, tools: [], toolsCaptured: false })
@@ -806,34 +879,88 @@ const parseTools = (
   return { tools: fallbackTools, toolsCaptured: fallbackCaptured }
 }
 
-const parseUsage = (decoded: OpenLLMetryAttrs): Option.Option<Usage.Usage> =>
-  Normalize.buildUsage({
-    promptTokens: Option.fromUndefinedOr(decoded["gen_ai.usage.input_tokens"] ?? decoded["gen_ai.usage.prompt_tokens"]),
+const parseUsage = (decoded: OpenLLMetryAttrs): Option.Option<Usage.Usage> => {
+  const lsMeta = decoded["langsmith.metadata.usage_metadata"]
+
+  const compMeta = Option.getOrUndefined(
+    Option.flatMap(
+      Option.filter(Option.fromUndefinedOr(decoded["gen_ai.completion"]), Wire.isJsonObject),
+      (obj) =>
+        Option.flatMap(
+          decodeCompletionUsageContainer(obj),
+          (container) => Option.fromUndefinedOr(container.usage_metadata)
+        )
+    )
+  )
+
+  return Normalize.buildUsage({
+    promptTokens: Option.fromUndefinedOr(
+      decoded["gen_ai.usage.input_tokens"] ??
+        decoded["gen_ai.usage.prompt_tokens"] ??
+        lsMeta?.input_tokens ??
+        compMeta?.input_tokens
+    ),
     completionTokens: Option.fromUndefinedOr(
-      decoded["gen_ai.usage.output_tokens"] ?? decoded["gen_ai.usage.completion_tokens"]
+      decoded["gen_ai.usage.output_tokens"] ??
+        decoded["gen_ai.usage.completion_tokens"] ??
+        lsMeta?.output_tokens ??
+        compMeta?.output_tokens
     ),
     cachedInputTokens: Option.fromUndefinedOr(
-      decoded["gen_ai.usage.cache_read.input_tokens"] ?? decoded["gen_ai.usage.cache_read_input_tokens"]
+      decoded["gen_ai.usage.cache_read.input_tokens"] ??
+        decoded["gen_ai.usage.cache_read_input_tokens"] ??
+        lsMeta?.input_token_details?.cache_read ??
+        compMeta?.input_token_details?.cache_read
     ),
     reasoningTokens: Option.fromUndefinedOr(
-      decoded["gen_ai.usage.reasoning.output_tokens"] ?? decoded["gen_ai.usage.reasoning_tokens"]
+      decoded["gen_ai.usage.reasoning.output_tokens"] ??
+        decoded["gen_ai.usage.reasoning_tokens"] ??
+        lsMeta?.output_token_details?.reasoning ??
+        compMeta?.output_token_details?.reasoning
     ),
     cost: Option.fromUndefinedOr(decoded["gen_ai.usage.cost_usd"] ?? decoded["gen_ai.usage.cost"]),
     inputIncludesCacheRead: true,
     outputExcludesReasoning: false
   })
+}
 
-const parseSampling = (decoded: OpenLLMetryAttrs): Option.Option<Sampling.Sampling> =>
-  Normalize.samplingFromInput(Wire.compact<Normalize.SamplingInput>({
-    temperature: decoded["gen_ai.request.temperature"] ?? decoded["llm.request.temperature"],
-    top_p: decoded["gen_ai.request.top_p"] ?? decoded["llm.request.top_p"],
+const parseSampling = (decoded: OpenLLMetryAttrs): Option.Option<Sampling.Sampling> => {
+  const promptInput = Option.getOrElse(
+    Option.flatMap(
+      Option.filter(Option.fromUndefinedOr(decoded["gen_ai.prompt"]), Wire.isJsonObject),
+      decodeSamplingInput
+    ),
+    (): Normalize.SamplingInput => ({})
+  )
+
+  const rawStop = Option.orElse(
+    Option.filter(Option.fromUndefinedOr(decoded["gen_ai.request.stop_sequences"]), (arr) => arr.length > 0),
+    () =>
+      Option.orElse(
+        Option.filter(Option.fromUndefinedOr(decoded["llm.request.stop_sequences"]), (arr) => arr.length > 0),
+        () => Option.filter(Option.fromUndefinedOr(decoded["langsmith.metadata.ls_stop"]), (arr) => arr.length > 0)
+      )
+  )
+
+  const explicit = Wire.compact<Normalize.SamplingInput>({
+    temperature: decoded["gen_ai.request.temperature"] ??
+      decoded["llm.request.temperature"] ??
+      decoded["langsmith.metadata.ls_temperature"],
+    top_p: decoded["gen_ai.request.top_p"] ??
+      decoded["llm.request.top_p"] ??
+      decoded["langsmith.metadata.ls_top_p"],
     top_k: decoded["gen_ai.request.top_k"] ?? decoded["llm.request.top_k"],
-    max_tokens: decoded["gen_ai.request.max_tokens"] ?? decoded["llm.request.max_tokens"],
-    stop_sequences: decoded["gen_ai.request.stop_sequences"] ?? decoded["llm.request.stop_sequences"],
+    max_tokens: decoded["gen_ai.request.max_tokens"] ??
+      decoded["llm.request.max_tokens"] ??
+      decoded["langsmith.metadata.ls_max_tokens"],
+    stop: Option.getOrUndefined(rawStop),
     seed: decoded["gen_ai.request.seed"] ?? decoded["llm.request.seed"],
     presence_penalty: decoded["gen_ai.request.presence_penalty"] ?? decoded["llm.request.presence_penalty"],
     frequency_penalty: decoded["gen_ai.request.frequency_penalty"] ?? decoded["llm.request.frequency_penalty"]
-  }))
+  })
+
+  return Normalize.samplingFromInput({ ...promptInput, ...explicit })
+}
 
 const extract = (
   span: Otlp.Span,
@@ -922,4 +1049,24 @@ const classifyUnmatched = (attrs: Schema.JsonObject): Option.Option<UnmatchedSpa
     return Option.none()
   })
 
-export const adapter: SpanAdapter = { extract, classifyUnmatched }
+const extractContext = (attrs: Schema.JsonObject): SpanContextContribution =>
+  Option.match(decodeOpenLLMetryContextAttrs(attrs), {
+    onNone: () => emptyContextContribution,
+    onSome: (decoded): SpanContextContribution => ({
+      session: Option.map(
+        Option.fromUndefinedOr(
+          decoded["traceloop.association.properties.session_id"] ??
+            decoded["langsmith.metadata.session_id"] ??
+            decoded["langsmith.trace.session_id"]
+        ),
+        (id): Session => ({ id, via: "session_id" })
+      ),
+      endUser: Option.fromUndefinedOr(
+        decoded["traceloop.association.properties.user_id"] ??
+          decoded["langsmith.metadata.user_id"]
+      ),
+      labels: []
+    })
+  })
+
+export const adapter: SpanAdapter = { extract, classifyUnmatched, extractContext }

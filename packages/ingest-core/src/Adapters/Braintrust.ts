@@ -1,7 +1,19 @@
-import { type Time, type Usage, Wire } from "@measuredintelligence/evals-core/schemas"
-import { Option, Result, Schema, Struct } from "effect"
+import { Wire } from "@measuredintelligence/evals-core/schemas"
+import { Option, Result, Schema } from "effect"
 import type { DropReason, Session } from "../IngestCall.ts"
-import type { ExtractedCall, SpanAdapter, TraceContext, UnmatchedSpan } from "../internal/adapter.ts"
+import type {
+  ExtractedCall,
+  SpanAdapter,
+  SpanContextContribution,
+  TraceContext,
+  UnmatchedSpan
+} from "../internal/adapter.ts"
+import {
+  BraintrustMetadata,
+  BraintrustMetrics,
+  BraintrustSpanAttributes,
+  usageFromBraintrustMetrics
+} from "../internal/braintrust.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
 import type * as Otlp from "../Otlp.ts"
 
@@ -9,54 +21,27 @@ const METADATA_PREFIX = "braintrust.metadata."
 
 const METRICS_PREFIX = "braintrust.metrics."
 
-const SpanAttributesObject = Schema.Struct({
-  type: Normalize.soft(Normalize.TrimmedNonEmpty)
-})
-
 const BraintrustTypeAttrs = Schema.Struct({
   "braintrust.span_attributes.type": Normalize.soft(Normalize.TrimmedNonEmpty),
-  "braintrust.span_attributes": Normalize.soft(Normalize.jsonOrJsonString(SpanAttributesObject))
+  "braintrust.span_attributes": Normalize.soft(Normalize.jsonOrJsonString(BraintrustSpanAttributes))
 })
 
 const decodeBraintrustTypeAttrs = Schema.decodeUnknownOption(BraintrustTypeAttrs)
 
-const BraintrustMetrics = Schema.Struct({
-  prompt_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  input_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  completion_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  output_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  prompt_cached_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  cached_input_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  completion_reasoning_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  reasoning_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  estimated_cost: Normalize.soft(Normalize.FiniteCoerced),
-  cost: Normalize.soft(Normalize.FiniteCoerced),
-  time_to_first_token: Normalize.soft(Normalize.MillisFromSecondsCoerced),
-  ttft: Normalize.soft(Normalize.MillisFromSecondsCoerced)
-})
-
-type BraintrustMetrics = typeof BraintrustMetrics.Type
-
 const decodeBraintrustMetrics = Schema.decodeUnknownOption(BraintrustMetrics)
-
-const BraintrustMetadata = Normalize.SamplingInput.mapFields(
-  Struct.assign({
-    model: Normalize.soft(Normalize.TrimmedModelName),
-    session_id: Normalize.soft(Normalize.TrimmedSessionId),
-    user_id: Normalize.soft(Normalize.TrimmedEndUserId),
-    finish_reason: Normalize.soft(Normalize.TrimmedNonEmpty),
-    stop_reason: Normalize.soft(Normalize.TrimmedNonEmpty),
-    tools: Normalize.soft(Normalize.jsonOrJsonString(Schema.Array(Schema.Json)))
-  })
-)
-
-type BraintrustMetadata = typeof BraintrustMetadata.Type
 
 const decodeBraintrustMetadata = Schema.decodeUnknownOption(BraintrustMetadata)
 
+const BraintrustContextAttrs = Schema.Struct({
+  "braintrust.metadata": Normalize.soft(Normalize.jsonOrJsonString(Schema.JsonObject)),
+  "braintrust.tags": Normalize.soft(Normalize.StringArrayCoerced)
+})
+
+const decodeBraintrustContextAttrs = Schema.decodeUnknownOption(BraintrustContextAttrs)
+
 const BraintrustAttrs = Schema.Struct({
   "braintrust.span_attributes.type": Normalize.soft(Normalize.TrimmedNonEmpty),
-  "braintrust.span_attributes": Normalize.soft(Normalize.jsonOrJsonString(SpanAttributesObject)),
+  "braintrust.span_attributes": Normalize.soft(Normalize.jsonOrJsonString(BraintrustSpanAttributes)),
   "braintrust.input_json": Normalize.soft(Normalize.ParquetJson),
   "braintrust.output_json": Normalize.soft(Normalize.ParquetJson),
   "braintrust.metadata": Normalize.soft(Normalize.jsonOrJsonString(Schema.JsonObject)),
@@ -112,9 +97,12 @@ const isBraintrustLlmSpan = (decoded: BraintrustAttrs, attrs: Schema.JsonObject)
     )
 }
 
-const parseMetadata = (decoded: BraintrustAttrs, attrs: Schema.JsonObject): BraintrustMetadata => {
+const parseMetadata = (
+  nestedRaw: Option.Option<Schema.JsonObject>,
+  attrs: Schema.JsonObject
+): BraintrustMetadata => {
   const nested = Option.getOrElse(
-    Option.flatMap(Option.fromUndefinedOr(decoded["braintrust.metadata"]), decodeBraintrustMetadata),
+    Option.flatMap(nestedRaw, decodeBraintrustMetadata),
     (): BraintrustMetadata => ({})
   )
 
@@ -126,12 +114,10 @@ const parseMetadata = (decoded: BraintrustAttrs, attrs: Schema.JsonObject): Brai
   return { ...nested, ...Wire.compact<BraintrustMetadata>(flat) }
 }
 
-interface ParsedMetrics {
-  readonly usage: Option.Option<Usage.Usage>
-  readonly firstTokenMs: Option.Option<Time.Millis>
-}
-
-const parseMetrics = (decoded: BraintrustAttrs, attrs: Schema.JsonObject): ParsedMetrics => {
+const parseMetrics = (
+  decoded: BraintrustAttrs,
+  attrs: Schema.JsonObject
+): Option.Option<BraintrustMetrics> => {
   const nested = Option.getOrElse(
     Option.flatMap(Option.fromUndefinedOr(decoded["braintrust.metrics"]), decodeBraintrustMetrics),
     (): BraintrustMetrics => ({})
@@ -142,26 +128,9 @@ const parseMetrics = (decoded: BraintrustAttrs, attrs: Schema.JsonObject): Parse
     (): BraintrustMetrics => ({})
   )
 
-  const metrics: BraintrustMetrics = { ...nested, ...Wire.compact<BraintrustMetrics>(flat) }
+  const merged = Wire.compact<BraintrustMetrics>({ ...nested, ...Wire.compact<BraintrustMetrics>(flat) })
 
-  const promptTokens = Option.fromUndefinedOr(metrics.prompt_tokens ?? metrics.input_tokens)
-  const completionTokens = Option.fromUndefinedOr(metrics.completion_tokens ?? metrics.output_tokens)
-  const cachedInputTokens = Option.fromUndefinedOr(metrics.prompt_cached_tokens ?? metrics.cached_input_tokens)
-  const reasoningTokens = Option.fromUndefinedOr(metrics.completion_reasoning_tokens ?? metrics.reasoning_tokens)
-  const cost = Option.fromUndefinedOr(metrics.estimated_cost ?? metrics.cost)
-  const firstTokenMs = Option.fromUndefinedOr(metrics.time_to_first_token ?? metrics.ttft)
-
-  const usage = Normalize.buildUsage({
-    promptTokens,
-    completionTokens,
-    cachedInputTokens,
-    reasoningTokens,
-    cost,
-    inputIncludesCacheRead: true,
-    outputExcludesReasoning: false
-  })
-
-  return { usage, firstTokenMs }
+  return Object.keys(merged).length > 0 ? Option.some(merged) : Option.none()
 }
 
 const extract = (
@@ -185,7 +154,7 @@ const extract = (
 
   if (Result.isFailure(parsedInput)) return Option.some(Result.fail(parsedInput.failure))
 
-  const metadata = parseMetadata(decoded, attrs)
+  const metadata = parseMetadata(Option.fromUndefinedOr(decoded["braintrust.metadata"]), attrs)
   const metaTools = metadata.tools
   const toolsCaptured = parsedInput.success.toolsCaptured || metaTools !== undefined
 
@@ -210,8 +179,10 @@ const extract = (
   )
 
   const sampling = Normalize.samplingFromInput(metadata)
-  const { usage, firstTokenMs } = parseMetrics(decoded, attrs)
+  const metrics = parseMetrics(decoded, attrs)
+  const usage = usageFromBraintrustMetrics(metrics)
   const error = Normalize.spanError(span, attrs)
+  const firstTokenMs = Option.flatMap(metrics, (m) => Option.fromUndefinedOr(m.time_to_first_token ?? m.ttft))
 
   const time = Normalize.timeSpanFromNanos(
     Option.fromUndefinedOr(span.startTimeUnixNano),
@@ -229,14 +200,6 @@ const extract = (
 
   const finishReason = Normalize.normalizeFinishReason(rawFinishReason, reply, Option.isSome(error))
 
-  const metaSession = Option.map(
-    Option.fromUndefinedOr(metadata.session_id),
-    (id): Session => ({ id, via: "session_id" })
-  )
-
-  const session = Option.orElse(context.session, () => metaSession)
-  const endUser = Option.orElse(context.endUser, () => Option.fromUndefinedOr(metadata.user_id))
-
   return Option.some(Result.succeed(Normalize.buildExtractedCall({
     externalSpanId: Normalize.externalSpanIdOf(span),
     traceKey: context.traceKey,
@@ -252,8 +215,8 @@ const extract = (
     error,
     firstTokenMs,
     at: Normalize.spanAt(span),
-    session,
-    endUser,
+    session: context.session,
+    endUser: context.endUser,
     labels: context.labels
   })))
 }
@@ -267,4 +230,24 @@ const classifyUnmatched = (attrs: Schema.JsonObject): Option.Option<UnmatchedSpa
     return Option.some<UnmatchedSpan>(kind.toLowerCase() === "llm" ? "missing_content" : "not_llm_span")
   })
 
-export const adapter: SpanAdapter = { extract, classifyUnmatched }
+const extractContext = (attrs: Schema.JsonObject): SpanContextContribution => {
+  const decoded = Option.getOrElse(
+    decodeBraintrustContextAttrs(attrs),
+    (): typeof BraintrustContextAttrs.Type => ({})
+  )
+
+  const metadata = parseMetadata(Option.fromUndefinedOr(decoded["braintrust.metadata"]), attrs)
+
+  return {
+    session: Option.map(
+      Option.fromUndefinedOr(metadata.session_id),
+      (id): Session => ({ id, via: "session_id" })
+    ),
+    endUser: Option.fromUndefinedOr(metadata.user_id),
+    labels: decoded["braintrust.tags"] !== undefined
+      ? Normalize.tagEntries(decoded["braintrust.tags"])
+      : []
+  }
+}
+
+export const adapter: SpanAdapter = { extract, classifyUnmatched, extractContext }

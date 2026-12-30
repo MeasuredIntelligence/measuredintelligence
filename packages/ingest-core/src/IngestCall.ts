@@ -1,7 +1,6 @@
 import { Ids as EvalsIds, Labels, Message, ReplayTurn, Time, Tool } from "@measuredintelligence/evals-core/schemas"
 import { Record as Rec, Schema } from "effect"
 import { ExternalSpanId, TraceKey } from "./Ids.ts"
-import { sessionViaAttrKeys } from "./internal/sessionAttrs.ts"
 
 export const SpanDialect = Schema.Literals([
   "gen_ai",
@@ -42,7 +41,11 @@ export type DropReason = typeof DropReason.Type
 
 export const emptyDroppedCounts = (): Record<DropReason, number> => ({ ...zeroDropped })
 
-const SessionVia = Schema.Literals(Rec.keys(sessionViaAttrKeys)).annotate({
+const SessionVia = Schema.Literals([
+  "gen_ai.conversation.id",
+  "langfuse.session_id",
+  "session_id"
+]).annotate({
   identifier: "IngestSessionVia"
 })
 

@@ -1,9 +1,30 @@
-import { type Sampling, Time, type Usage } from "@measuredintelligence/evals-core/schemas"
+import { type ModelCall, type Sampling, Time, type Usage } from "@measuredintelligence/evals-core/schemas"
 import { Option, Result, Schema } from "effect"
-import type { DropReason } from "../IngestCall.ts"
-import type { ExtractedCall, SpanAdapter, TraceContext, UnmatchedSpan } from "../internal/adapter.ts"
+import type { DropReason, Session } from "../IngestCall.ts"
+import {
+  emptyContextContribution,
+  type ExtractedCall,
+  type SpanAdapter,
+  type SpanContextContribution,
+  type TraceContext,
+  type UnmatchedSpan
+} from "../internal/adapter.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
+import {
+  costFromLangfuseDetails,
+  LangfuseCostDetails,
+  LangfuseUsageDetails,
+  usageFromLangfuseDetails
+} from "../internal/langfuse.ts"
 import type * as Otlp from "../Otlp.ts"
+
+const LangfuseContextAttrs = Schema.Struct({
+  "langfuse.session.id": Normalize.soft(Normalize.TrimmedSessionId),
+  "langfuse.user.id": Normalize.soft(Normalize.TrimmedEndUserId),
+  "langfuse.trace.tags": Normalize.soft(Normalize.StringArrayCoerced)
+})
+
+const decodeLangfuseContextAttrs = Schema.decodeUnknownOption(LangfuseContextAttrs)
 
 const LangfuseObservationType = Schema.Struct({
   "langfuse.observation.type": Normalize.TrimmedNonEmpty
@@ -19,8 +40,10 @@ const LangfuseAttrs = Schema.Struct({
   "gen_ai.response.model": Normalize.soft(Normalize.TrimmedModelName),
   "gen_ai.request.model": Normalize.soft(Normalize.TrimmedModelName),
   "langfuse.observation.model.parameters": Normalize.soft(Normalize.jsonOrJsonString(Normalize.SamplingInput)),
-  "langfuse.observation.usage_details": Normalize.soft(Normalize.jsonOrJsonString(Normalize.LangfuseUsageDetails)),
-  "langfuse.observation.cost_details": Normalize.soft(Normalize.jsonOrJsonString(Normalize.LangfuseCostDetails)),
+  "langfuse.observation.usage_details": Normalize.soft(Normalize.jsonOrJsonString(LangfuseUsageDetails)),
+  "langfuse.observation.cost_details": Normalize.soft(Normalize.jsonOrJsonString(LangfuseCostDetails)),
+  "langfuse.observation.level": Normalize.soft(Normalize.TrimmedNonEmpty),
+  "langfuse.observation.status_message": Normalize.soft(Schema.String),
   "gen_ai.usage.input_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.prompt_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.output_tokens": Normalize.soft(Normalize.FiniteCoerced),
@@ -54,12 +77,12 @@ const isLangfuseGeneration = (decoded: LangfuseAttrs, attrs: Schema.JsonObject):
 const parseUsage = (decoded: LangfuseAttrs): Option.Option<Usage.Usage> => {
   const cost = Option.flatMap(
     Option.fromUndefinedOr(decoded["langfuse.observation.cost_details"]),
-    Normalize.costFromLangfuseDetails
+    costFromLangfuseDetails
   )
 
   const fromDetails = Option.flatMap(
     Option.fromUndefinedOr(decoded["langfuse.observation.usage_details"]),
-    (details) => Normalize.usageFromLangfuseDetails(details, cost)
+    (details) => usageFromLangfuseDetails(details, cost)
   )
 
   return Option.orElse(fromDetails, () =>
@@ -130,7 +153,22 @@ const extract = (
 
   const sampling = parseSampling(decoded)
   const usage = parseUsage(decoded)
-  const error = Normalize.spanError(span, attrs)
+
+  const statusMessage = decoded["langfuse.observation.status_message"]
+
+  const error = Option.orElse(
+    Option.map(
+      Normalize.spanError(span, attrs),
+      (err): ModelCall.Error =>
+        err.message === "" && statusMessage !== undefined && statusMessage !== ""
+          ? { ...err, message: statusMessage }
+          : err
+    ),
+    (): Option.Option<ModelCall.Error> =>
+      decoded["langfuse.observation.level"]?.toUpperCase() === "ERROR"
+        ? Option.some({ type: "error", message: statusMessage ?? "" })
+        : Option.none()
+  )
 
   const time = Normalize.timeSpanFromNanos(
     Option.fromUndefinedOr(span.startTimeUnixNano),
@@ -173,4 +211,19 @@ const classifyUnmatched = (attrs: Schema.JsonObject): Option.Option<UnmatchedSpa
       decoded["langfuse.observation.type"].toLowerCase() === "generation" ? "missing_content" : "not_llm_span"
   )
 
-export const adapter: SpanAdapter = { extract, classifyUnmatched }
+const extractContext = (attrs: Schema.JsonObject): SpanContextContribution =>
+  Option.match(decodeLangfuseContextAttrs(attrs), {
+    onNone: () => emptyContextContribution,
+    onSome: (decoded): SpanContextContribution => ({
+      session: Option.map(
+        Option.fromUndefinedOr(decoded["langfuse.session.id"]),
+        (id): Session => ({ id, via: "langfuse.session_id" })
+      ),
+      endUser: Option.fromUndefinedOr(decoded["langfuse.user.id"]),
+      labels: decoded["langfuse.trace.tags"] !== undefined
+        ? Normalize.tagEntries(decoded["langfuse.trace.tags"])
+        : []
+    })
+  })
+
+export const adapter: SpanAdapter = { extract, classifyUnmatched, extractContext }

@@ -18,7 +18,7 @@ import * as Chat from "@measuredintelligence/evals-core/Verifiers/Chat"
 import { Effect, Option, Predicate, Result, Schema, SchemaTransformation, Struct } from "effect"
 import { ExternalSpanId, TraceKey } from "../Ids.ts"
 import type { DropReason, Session } from "../IngestCall.ts"
-import type * as Otlp from "../Otlp.ts"
+import * as Otlp from "../Otlp.ts"
 import type { ExtractedCall } from "./adapter.ts"
 
 const OTLP_ENDPOINT = "otlp"
@@ -316,22 +316,48 @@ export const collectIndexed = (
 
 const SpanErrorAttrs = Schema.Struct({
   "error.type": soft(TrimmedNonEmpty),
-  "exception.message": soft(Schema.String),
+  "exception.type": soft(TrimmedNonEmpty),
+  "exception.message": soft(TrimmedNonEmpty),
   "http.response.status_code": soft(IntCoerced.check(Schema.isGreaterThanOrEqualTo(400))),
   "http.status_code": soft(IntCoerced.check(Schema.isGreaterThanOrEqualTo(400)))
 })
 
 const decodeSpanErrorAttrs = Schema.decodeUnknownOption(SpanErrorAttrs)
 
+const ExceptionEventAttrs = Schema.Struct({
+  "exception.type": soft(TrimmedNonEmpty),
+  "exception.message": soft(TrimmedNonEmpty)
+})
+
+const decodeExceptionEventAttrs = Schema.decodeUnknownOption(ExceptionEventAttrs)
+
+const firstExceptionEvent = (span: Otlp.Span): Option.Option<typeof ExceptionEventAttrs.Type> => {
+  for (const event of span.events) {
+    if (event.name !== "exception") continue
+
+    const decoded = decodeExceptionEventAttrs(Otlp.attributesAsJson(event.attributes))
+
+    if (
+      Option.isSome(decoded) &&
+      (decoded.value["exception.type"] !== undefined || decoded.value["exception.message"] !== undefined)
+    ) {
+      return decoded
+    }
+  }
+
+  return Option.none()
+}
+
 export const spanError = (span: Otlp.Span, attrs: Schema.JsonObject): Option.Option<ModelCall.Error> => {
   if (span.status?.code !== "error") return Option.none()
 
   const decoded = Option.getOrElse(decodeSpanErrorAttrs(attrs), (): typeof SpanErrorAttrs.Type => ({}))
-  const type = decoded["error.type"] ?? "error"
+  const exceptionEvent = Option.getOrUndefined(firstExceptionEvent(span))
+  const type = decoded["error.type"] ?? decoded["exception.type"] ?? exceptionEvent?.["exception.type"] ?? "error"
 
   const message = span.status.message !== undefined && span.status.message !== ""
     ? span.status.message
-    : decoded["exception.message"] ?? ""
+    : decoded["exception.message"] ?? exceptionEvent?.["exception.message"] ?? ""
 
   const statusCode = decoded["http.response.status_code"] ?? decoded["http.status_code"]
 
@@ -412,6 +438,7 @@ const FINISH_REASON_MAP: ReadonlyMap<string, Response.FinishReason> = new Map([
   ["length", "length"],
   ["max_tokens", "length"],
   ["max_output_tokens", "length"],
+  ["tool_call", "tool_calls"],
   ["tool_calls", "tool_calls"],
   ["tool-calls", "tool_calls"],
   ["tool_use", "tool_calls"],
@@ -490,103 +517,6 @@ export const buildUsage = (input: {
     reasoning_tokens: Option.getOrUndefined(reasoning),
     cost: Option.getOrUndefined(cost)
   }))
-}
-
-export const LangfuseUsageDetails = Schema.Struct({
-  input: soft(FiniteCoerced),
-  input_tokens: soft(FiniteCoerced),
-  prompt_tokens: soft(FiniteCoerced),
-  cache_creation_input_tokens: soft(FiniteCoerced),
-  input_cache_creation: soft(FiniteCoerced),
-  cache_creation: soft(FiniteCoerced),
-  output: soft(FiniteCoerced),
-  output_tokens: soft(FiniteCoerced),
-  completion_tokens: soft(FiniteCoerced),
-  input_cache_read: soft(FiniteCoerced),
-  cache_read_input_tokens: soft(FiniteCoerced),
-  cached_input_tokens: soft(FiniteCoerced),
-  input_cached_tokens: soft(FiniteCoerced),
-  prompt_cached_tokens: soft(FiniteCoerced),
-  output_reasoning: soft(FiniteCoerced),
-  reasoning_tokens: soft(FiniteCoerced),
-  reasoning: soft(FiniteCoerced),
-  output_reasoning_tokens: soft(FiniteCoerced),
-  completion_reasoning_tokens: soft(FiniteCoerced)
-})
-
-export type LangfuseUsageDetails = typeof LangfuseUsageDetails.Type
-
-export const usageFromLangfuseDetails = (
-  details: LangfuseUsageDetails,
-  cost: Option.Option<number>
-): Option.Option<Usage.Usage> => {
-  const baseInput = Option.fromUndefinedOr(details.input ?? details.input_tokens ?? details.prompt_tokens)
-
-  const cacheCreation = Option.fromUndefinedOr(
-    details.cache_creation_input_tokens ?? details.input_cache_creation ?? details.cache_creation
-  )
-
-  const promptTokens = Option.match(baseInput, {
-    onNone: () => cacheCreation,
-    onSome: (input) => Option.some(input + Option.getOrElse(cacheCreation, () => 0))
-  })
-
-  const completionTokens = Option.fromUndefinedOr(details.output ?? details.output_tokens ?? details.completion_tokens)
-
-  const cachedInputTokens = Option.fromUndefinedOr(
-    details.input_cache_read ??
-      details.cache_read_input_tokens ??
-      details.cached_input_tokens ??
-      details.input_cached_tokens ??
-      details.prompt_cached_tokens
-  )
-
-  const reasoningTokens = Option.fromUndefinedOr(
-    details.output_reasoning ??
-      details.reasoning_tokens ??
-      details.reasoning ??
-      details.output_reasoning_tokens ??
-      details.completion_reasoning_tokens
-  )
-
-  return buildUsage({
-    promptTokens,
-    completionTokens,
-    cachedInputTokens,
-    reasoningTokens,
-    cost,
-    inputIncludesCacheRead: false,
-    outputExcludesReasoning: true
-  })
-}
-
-const NullableCostEntry = Schema.NullOr(FiniteCoerced).pipe(
-  Schema.catchDecoding(() => Effect.succeedSome(null))
-)
-
-export const LangfuseCostDetails = Schema.Record(Schema.String, NullableCostEntry)
-
-export type LangfuseCostDetails = typeof LangfuseCostDetails.Type
-
-export const costFromLangfuseDetails = (details: LangfuseCostDetails): Option.Option<number> => {
-  const entries = Object.entries(details)
-
-  if (entries.length === 0) return Option.none()
-
-  const total = details["total"]
-
-  if (total !== undefined && total !== null && total >= 0) return Option.some(total)
-
-  let sum = 0
-  let count = 0
-
-  for (const [key, value] of entries) {
-    if (key === "total" || value === null || value < 0) continue
-    sum += value
-    count += 1
-  }
-
-  return count > 0 && Number.isFinite(sum) ? Option.some(sum) : Option.none()
 }
 
 const StopField = Schema.Union([
@@ -693,9 +623,13 @@ export const buildExtractedCall = (input: {
     error: Option.getOrUndefined(input.error)
   })
 
+  const firstTokenMs = Option.isSome(input.error) && Option.isNone(input.reply)
+    ? Option.none()
+    : input.firstTokenMs
+
   const recorded = Wire.compact<ReplayTurn.RecordedCall>({
     call,
-    firstTokenMs: Option.getOrUndefined(input.firstTokenMs)
+    firstTokenMs: Option.getOrUndefined(firstTokenMs)
   })
 
   return Wire.compact<ExtractedCall>({
@@ -757,10 +691,64 @@ const AnthropicInputMessage = Schema.Struct({
 
 const decodeAnthropicInputMessage = Schema.decodeUnknownOption(AnthropicInputMessage)
 
+export const normalizeDataUri = (raw: string): Option.Option<string> => {
+  const trimmed = raw.trim()
+
+  if (!/^data:/i.test(trimmed)) return Option.none()
+
+  const comma = trimmed.indexOf(",")
+
+  if (comma === -1 || trimmed.slice(comma + 1).trim() === "") return Option.none()
+
+  return Option.some(`data:${trimmed.slice(5)}`)
+}
+
+const normalizeImageUrl = (value: Schema.Json): Option.Option<string> => {
+  if (!Predicate.isString(value)) return Option.none()
+
+  const trimmed = value.trim()
+
+  if (/^data:/i.test(trimmed)) return normalizeDataUri(trimmed)
+
+  if (/^http:\/\//i.test(trimmed)) {
+    return trimmed.length > 7 ? Option.some(`http://${trimmed.slice(7)}`) : Option.none()
+  }
+
+  if (/^https:\/\//i.test(trimmed)) {
+    return trimmed.length > 8 ? Option.some(`https://${trimmed.slice(8)}`) : Option.none()
+  }
+
+  return Option.none()
+}
+
+const hasUnsupportedAnthropicImage = (blocks: ReadonlyArray<Schema.JsonObject>): boolean => {
+  for (const block of blocks) {
+    if (block["type"] !== "image") continue
+
+    const source = block["source"]
+
+    if (!Wire.isJsonObject(source)) return true
+
+    if (source["type"] === "url") {
+      const url = source["url"]
+
+      if (url === undefined || Option.isNone(normalizeImageUrl(url))) return true
+    } else if (source["type"] === "base64") {
+      const data = source["data"]
+
+      if (!Predicate.isString(data) || data.trim() === "") return true
+    } else {
+      return true
+    }
+  }
+
+  return false
+}
+
 const parseAnthropicMessagesArray = (
   items: ReadonlyArray<Schema.Json>,
   system: Option.Option<Schema.Json>
-): Option.Option<ReadonlyArray<Message.Message>> => {
+): Result.Result<ReadonlyArray<Message.Message>, DropReason> => {
   const out: Array<Message.Message> = []
   const sysMsg = parseSystemPrompt(system)
 
@@ -769,7 +757,7 @@ const parseAnthropicMessagesArray = (
   for (const item of items) {
     const decoded = decodeAnthropicInputMessage(item)
 
-    if (Option.isNone(decoded)) return Option.none()
+    if (Option.isNone(decoded)) return Result.fail("malformed_messages")
 
     const { content, role } = decoded.value
 
@@ -788,7 +776,7 @@ const parseAnthropicMessagesArray = (
 
       const blocks = decodeAnthropicBlockList(content)
 
-      if (Option.isNone(blocks)) return Option.none()
+      if (Option.isNone(blocks)) return Result.fail("malformed_messages")
 
       out.push(Anthropic.assistantOf(blocks.value))
       continue
@@ -801,13 +789,23 @@ const parseAnthropicMessagesArray = (
 
     const blocks = decodeAnthropicBlockList(content)
 
-    if (Option.isNone(blocks)) return Option.none()
+    if (Option.isNone(blocks)) return Result.fail("malformed_messages")
+
+    if (hasUnsupportedAnthropicImage(blocks.value)) return Result.fail("unsupported_content")
 
     const rest: Array<Schema.Json> = []
 
     for (const block of blocks.value) {
       if (block["type"] === "tool_result" && Predicate.isString(block["tool_use_id"])) {
         const resultContent = block["content"]
+
+        if (Array.isArray(resultContent)) {
+          const nestedBlocks = decodeAnthropicBlockList(resultContent)
+
+          if (Option.isSome(nestedBlocks) && hasUnsupportedAnthropicImage(nestedBlocks.value)) {
+            return Result.fail("unsupported_content")
+          }
+        }
 
         out.push({
           role: "tool",
@@ -828,7 +826,7 @@ const parseAnthropicMessagesArray = (
     if (rest.length > 0) out.push({ role: "user", content: Anthropic.parseContent(rest) })
   }
 
-  return Option.some(out)
+  return Result.succeed(out)
 }
 
 const VendorToolCallFunction = Schema.Struct({
@@ -873,10 +871,51 @@ const toChatCompletionsMessage = (
   msg: typeof VendorChatMessage.Type
 ): Option.Option<ChatCompletions.Message> => decodeChatCompletionsMessage(msg)
 
+const normalizeVendorContentParts = (
+  parts: ReadonlyArray<Schema.Json>
+): Result.Result<ReadonlyArray<Schema.Json>, DropReason> => {
+  const out: Array<Schema.Json> = []
+
+  for (const part of parts) {
+    if (!Wire.isJsonObject(part) || part["type"] !== "image_url") {
+      out.push(part)
+      continue
+    }
+
+    const imageUrl = part["image_url"]
+
+    if (Predicate.isString(imageUrl)) {
+      const normalized = normalizeImageUrl(imageUrl)
+
+      if (Option.isNone(normalized)) return Result.fail("unsupported_content")
+
+      out.push({ ...part, image_url: { url: normalized.value } })
+      continue
+    }
+
+    if (Wire.isJsonObject(imageUrl)) {
+      const url = imageUrl["url"]
+
+      if (url === undefined) return Result.fail("unsupported_content")
+
+      const normalized = normalizeImageUrl(url)
+
+      if (Option.isNone(normalized)) return Result.fail("unsupported_content")
+
+      out.push({ ...part, image_url: { ...imageUrl, url: normalized.value } })
+      continue
+    }
+
+    return Result.fail("unsupported_content")
+  }
+
+  return Result.succeed(out)
+}
+
 export const parseVendorMessageArray = (
   items: ReadonlyArray<Schema.Json>,
   system: Option.Option<Schema.Json>
-): Option.Option<ReadonlyArray<Message.Message>> => {
+): Result.Result<ReadonlyArray<Message.Message>, DropReason> => {
   if (isAnthropicMessageList(items)) return parseAnthropicMessagesArray(items, system)
 
   const out: Array<Message.Message> = []
@@ -887,9 +926,23 @@ export const parseVendorMessageArray = (
   const toolNames = new Map<string, Tool.Name>()
 
   for (const item of items) {
-    const decoded = Option.flatMap(decodeVendorChatMessage(item), toChatCompletionsMessage)
+    const vendorMsg = decodeVendorChatMessage(item)
 
-    if (Option.isNone(decoded)) return Option.none()
+    if (Option.isNone(vendorMsg)) return Result.fail("malformed_messages")
+
+    let candidateMsg = vendorMsg.value
+
+    if (Array.isArray(candidateMsg.content)) {
+      const normalizedParts = normalizeVendorContentParts(candidateMsg.content)
+
+      if (Result.isFailure(normalizedParts)) return Result.fail(normalizedParts.failure)
+
+      candidateMsg = { ...candidateMsg, content: normalizedParts.success }
+    }
+
+    const decoded = toChatCompletionsMessage(candidateMsg)
+
+    if (Option.isNone(decoded)) return Result.fail("malformed_messages")
 
     const parsed = Chat.parseMessage(decoded.value)
 
@@ -916,7 +969,7 @@ export const parseVendorMessageArray = (
     out.push(finalMessage)
   }
 
-  return Option.some(out)
+  return Result.succeed(out)
 }
 
 const VendorInputEnvelope = Schema.Struct({
@@ -949,10 +1002,10 @@ export const parseVendorInput = (raw: Schema.Json): Result.Result<ParsedVendorIn
   }
 
   if (Array.isArray(raw)) {
-    return Option.match(parseVendorMessageArray(raw, Option.none()), {
-      onNone: () => Result.fail("malformed_messages"),
-      onSome: (messages) => Result.succeed({ messages, tools: [], toolsCaptured: false })
-    })
+    return Result.map(
+      parseVendorMessageArray(raw, Option.none()),
+      (messages) => ({ messages, tools: [], toolsCaptured: false })
+    )
   }
 
   if (!Wire.isJsonObject(raw)) {
@@ -969,16 +1022,18 @@ export const parseVendorInput = (raw: Schema.Json): Result.Result<ParsedVendorIn
   const system = Option.fromNullishOr(env.system)
 
   if (env.messages !== undefined && env.messages !== null) {
-    return Option.match(parseVendorMessageArray(env.messages, system), {
-      onNone: () => Result.fail("malformed_messages"),
-      onSome: (messages) => Result.succeed({ messages, tools, toolsCaptured })
-    })
+    return Result.map(
+      parseVendorMessageArray(env.messages, system),
+      (messages) => ({ messages, tools, toolsCaptured })
+    )
   }
 
   if (env.role !== undefined) {
     const parsed = parseVendorMessageArray([raw], Option.none())
 
-    if (Option.isSome(parsed)) return Result.succeed({ messages: parsed.value, tools, toolsCaptured })
+    if (Result.isSuccess(parsed)) return Result.succeed({ messages: parsed.success, tools, toolsCaptured })
+
+    if (parsed.failure === "unsupported_content") return Result.fail("unsupported_content")
   }
 
   if (Predicate.isString(env.prompt) && env.prompt !== "") {
@@ -992,10 +1047,10 @@ export const parseVendorInput = (raw: Schema.Json): Result.Result<ParsedVendorIn
   }
 
   if (Array.isArray(env.prompt)) {
-    return Option.match(parseVendorMessageArray(env.prompt, system), {
-      onNone: () => Result.fail("malformed_messages"),
-      onSome: (messages) => Result.succeed({ messages, tools, toolsCaptured })
-    })
+    return Result.map(
+      parseVendorMessageArray(env.prompt, system),
+      (messages) => ({ messages, tools, toolsCaptured })
+    )
   }
 
   if (Option.isSome(system)) {

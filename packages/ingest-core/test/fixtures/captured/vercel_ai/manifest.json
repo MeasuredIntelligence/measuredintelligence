@@ -1,0 +1,68 @@
+{
+  "sdk": "vercel_ai",
+  "runtime": "bun-1.4.4",
+  "variants": {
+    "v6_builtin": {
+      "notes": "AI SDK v6 built-in OpenTelemetry via experimental_telemetry: { isEnabled: true, metadata: { sessionId, userId, env } } using openai.chat(\"gpt-4o-2024-11-20\").",
+      "packages": {
+        "ai": "6.0.356",
+        "@ai-sdk/openai": "3.0.151",
+        "zod": "4.6.7",
+        "@opentelemetry/sdk-node": "0.303.0",
+        "@opentelemetry/sdk-trace": "3.2.0",
+        "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
+        "@opentelemetry/resources": "3.2.0",
+        "@opentelemetry/semantic-conventions": "1.45.0"
+      },
+      "files": [
+        "chat.pb",
+        "stream.pb",
+        "tool_loop.pb",
+        "multimodal.pb",
+        "error.pb"
+      ]
+    },
+    "v7_otel": {
+      "notes": "AI SDK v7 + @ai-sdk/otel new OpenTelemetry({ runtimeContext: true, usage: true }) emitting OTel GenAI SemConv (gen_ai.*) spans with runtimeContext + includeRuntimeContext.",
+      "packages": {
+        "ai": "7.1.23",
+        "@ai-sdk/openai": "4.0.145",
+        "@ai-sdk/otel": "1.0.214",
+        "zod": "4.6.7",
+        "@opentelemetry/sdk-node": "0.303.0",
+        "@opentelemetry/sdk-trace": "3.2.0",
+        "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
+        "@opentelemetry/resources": "3.2.0",
+        "@opentelemetry/semantic-conventions": "1.45.0"
+      },
+      "files": [
+        "v7_otel_chat.pb",
+        "v7_otel_stream.pb",
+        "v7_otel_tool_loop.pb",
+        "v7_otel_multimodal.pb",
+        "v7_otel_error.pb"
+      ]
+    },
+    "v7_legacy": {
+      "notes": "AI SDK v7 + @ai-sdk/otel new LegacyOpenTelemetry() emitting classic ai.* spans with ai.settings.context.* from runtimeContext + includeRuntimeContext.",
+      "packages": {
+        "ai": "7.1.23",
+        "@ai-sdk/openai": "4.0.145",
+        "@ai-sdk/otel": "1.0.214",
+        "zod": "4.6.7",
+        "@opentelemetry/sdk-node": "0.303.0",
+        "@opentelemetry/sdk-trace": "3.2.0",
+        "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
+        "@opentelemetry/resources": "3.2.0",
+        "@opentelemetry/semantic-conventions": "1.45.0"
+      },
+      "files": [
+        "v7_legacy_chat.pb",
+        "v7_legacy_stream.pb",
+        "v7_legacy_tool_loop.pb",
+        "v7_legacy_multimodal.pb",
+        "v7_legacy_error.pb"
+      ]
+    }
+  }
+}

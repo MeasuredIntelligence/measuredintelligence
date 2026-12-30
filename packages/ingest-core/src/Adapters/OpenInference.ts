@@ -1,7 +1,13 @@
 import { type Message, Tool, Wire } from "@measuredintelligence/evals-core/schemas"
-import { Option, Predicate, Result, Schema } from "effect"
+import { Option, Result, Schema, Struct } from "effect"
 import type { DropReason } from "../IngestCall.ts"
-import type { ExtractedCall, SpanAdapter, TraceContext, UnmatchedSpan } from "../internal/adapter.ts"
+import type {
+  ExtractedCall,
+  SpanAdapter,
+  SpanContextContribution,
+  TraceContext,
+  UnmatchedSpan
+} from "../internal/adapter.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
 import type * as Otlp from "../Otlp.ts"
 
@@ -11,20 +17,37 @@ const OUTPUT_MESSAGE_PATTERN = /^llm\.output_messages\.(\d+)\.message\.(.+)$/
 
 const CONTENT_PART_PATTERN = /^contents\.(\d+)\.message_content\.(.+)$/
 
+const CONTENT_TOOL_CALL_PATTERN = /^contents\.(\d+)\.tool_call\.(.+)$/
+
 const TOOL_CALL_PATTERN = /^tool_calls\.(\d+)\.tool_call\.(.+)$/
 
 const TOOL_DEF_PATTERN = /^llm\.tools\.(\d+)\.tool\.(.+)$/
 
+const InvocationParams = Normalize.SamplingInput.mapFields(
+  Struct.assign({
+    model: Normalize.soft(Normalize.TrimmedModelName)
+  })
+)
+
 const OpenInferenceAttrs = Schema.Struct({
   "openinference.span.kind": Normalize.soft(Normalize.TrimmedNonEmpty),
   "llm.model_name": Normalize.soft(Normalize.TrimmedModelName),
-  "llm.invocation_parameters": Normalize.soft(Normalize.jsonOrJsonString(Normalize.SamplingInput)),
+  "llm.response.model_name": Normalize.soft(Normalize.TrimmedModelName),
+  "llm.request.model_name": Normalize.soft(Normalize.TrimmedModelName),
+  "gen_ai.response.model": Normalize.soft(Normalize.TrimmedModelName),
+  "gen_ai.request.model": Normalize.soft(Normalize.TrimmedModelName),
+  "llm.invocation_parameters": Normalize.soft(Normalize.jsonOrJsonString(InvocationParams)),
   "llm.token_count.prompt": Normalize.soft(Normalize.FiniteCoerced),
   "llm.token_count.completion": Normalize.soft(Normalize.FiniteCoerced),
   "llm.token_count.prompt_details.cache_read": Normalize.soft(Normalize.FiniteCoerced),
   "llm.token_count.completion_details.reasoning": Normalize.soft(Normalize.FiniteCoerced),
   "llm.cost.total": Normalize.soft(Normalize.FiniteCoerced),
+  "llm.finish_reason": Normalize.soft(Normalize.TrimmedNonEmpty),
   "gen_ai.response.finish_reasons": Normalize.soft(Normalize.StringArrayCoerced)
+})
+
+const OpenInferenceContextAttrs = Schema.Struct({
+  "tag.tags": Normalize.soft(Normalize.StringArrayCoerced)
 })
 
 const OpenInferenceClassifyAttrs = Schema.Struct({
@@ -32,8 +55,9 @@ const OpenInferenceClassifyAttrs = Schema.Struct({
 })
 
 const ContentPartBucket = Schema.Struct({
-  type: Normalize.soft(Normalize.TrimmedNonEmpty),
-  text: Normalize.soft(Schema.String),
+  type: Schema.optionalKey(Normalize.TrimmedNonEmpty),
+  text: Schema.optionalKey(Schema.String),
+  content: Schema.optionalKey(Schema.String),
   "image.image_url.url": Normalize.soft(Schema.String),
   "image.image.url": Normalize.soft(Schema.String),
   "image.url": Normalize.soft(Schema.String),
@@ -48,7 +72,7 @@ const ToolCallBucket = Schema.Struct({
 
 const MessageBucket = Schema.Struct({
   role: Normalize.soft(Schema.String),
-  content: Normalize.soft(Schema.String),
+  content: Schema.optionalKey(Schema.String),
   reasoning_content: Normalize.soft(Schema.String),
   tool_call_id: Normalize.soft(Schema.String),
   name: Normalize.soft(Normalize.TrimmedNonEmpty)
@@ -62,6 +86,8 @@ const ToolDefBucket = Schema.Struct({
 
 const decodeOpenInferenceAttrs = Schema.decodeUnknownOption(OpenInferenceAttrs)
 
+const decodeContextAttrs = Schema.decodeUnknownOption(OpenInferenceContextAttrs)
+
 const decodeClassifyAttrs = Schema.decodeUnknownOption(OpenInferenceClassifyAttrs)
 
 const decodeContentPartBucket = Schema.decodeUnknownOption(ContentPartBucket)
@@ -72,22 +98,28 @@ const decodeMessageBucket = Schema.decodeUnknownOption(MessageBucket)
 
 const decodeToolDefBucket = Schema.decodeUnknownOption(ToolDefBucket)
 
+interface ParsedContentParts {
+  readonly contentParts: ReadonlyArray<Message.ContentPart>
+  readonly reasoningParts: ReadonlyArray<string>
+  readonly sawToolUse: boolean
+}
+
 const parseIndexedContentParts = (
-  fields: Schema.JsonObject
-): Result.Result<ReadonlyArray<Message.ContentPart>, DropReason> => {
+  fields: Schema.JsonObject,
+  role: "assistant" | "other"
+): Result.Result<ParsedContentParts, DropReason> => {
   const rawParts = Normalize.collectIndexed(fields, CONTENT_PART_PATTERN)
-  const parts: Array<Message.ContentPart> = []
+  const contentParts: Array<Message.ContentPart> = []
+  const reasoningParts: Array<string> = []
+  let sawToolUse = false
 
   for (const partFields of rawParts) {
-    const part = Option.getOrElse(decodeContentPartBucket(partFields), (): typeof ContentPartBucket.Type => ({}))
+    const decoded = decodeContentPartBucket(partFields)
 
-    if (
-      (Object.hasOwn(partFields, "type") && part.type === undefined) ||
-      (Object.hasOwn(partFields, "text") && part.text === undefined) ||
-      (Object.hasOwn(partFields, "content") && !Predicate.isString(partFields["content"]))
-    ) {
-      return Result.fail("malformed_messages")
-    }
+    if (Option.isNone(decoded)) return Result.fail("malformed_messages")
+
+    const part = decoded.value
+    const text = part.text ?? part.content
 
     const imageUrl = part["image.image_url.url"] ??
       part["image.image.url"] ??
@@ -96,32 +128,47 @@ const parseIndexedContentParts = (
 
     if (part.type !== undefined) {
       if (part.type === "text") {
-        parts.push({ type: "text", text: part.text ?? "" })
+        contentParts.push({ type: "text", text: text ?? "" })
         continue
       }
 
       if (part.type === "image" || part.type === "image_url") {
         if (imageUrl === undefined || imageUrl === "") return Result.fail("malformed_messages")
 
-        parts.push({ type: "image_url", image_url: { url: imageUrl } })
+        contentParts.push({ type: "image_url", image_url: { url: imageUrl } })
+        continue
+      }
+
+      if (part.type === "tool_use") {
+        if (role !== "assistant") return Result.fail("unsupported_content")
+
+        sawToolUse = true
+        continue
+      }
+
+      if (part.type === "reasoning" || part.type === "thinking") {
+        if (role !== "assistant") return Result.fail("unsupported_content")
+
+        if (text !== undefined && text !== "") reasoningParts.push(text)
         continue
       }
 
       return Result.fail("unsupported_content")
     } else if (imageUrl !== undefined && imageUrl !== "") {
-      parts.push({ type: "image_url", image_url: { url: imageUrl } })
-    } else if (part.text !== undefined) {
-      parts.push({ type: "text", text: part.text })
+      contentParts.push({ type: "image_url", image_url: { url: imageUrl } })
+    } else if (text !== undefined) {
+      contentParts.push({ type: "text", text })
     }
   }
 
-  return Result.succeed(parts)
+  return Result.succeed({ contentParts, reasoningParts, sawToolUse })
 }
 
 const parseIndexedToolCalls = (
-  fields: Schema.JsonObject
+  fields: Schema.JsonObject,
+  pattern: RegExp
 ): Result.Result<ReadonlyArray<Message.ToolCall>, DropReason> => {
-  const rawCalls = Normalize.collectIndexed(fields, TOOL_CALL_PATTERN)
+  const rawCalls = Normalize.collectIndexed(fields, pattern)
   const calls: Array<Message.ToolCall> = []
 
   for (const callFields of rawCalls) {
@@ -149,35 +196,52 @@ const parseIndexedToolCalls = (
 const buildAssistantMessage = (
   fields: Schema.JsonObject
 ): Result.Result<Message.Assistant, DropReason> => {
-  const parts = parseIndexedContentParts(fields)
+  const parts = parseIndexedContentParts(fields, "assistant")
 
   if (Result.isFailure(parts)) return Result.fail(parts.failure)
 
-  if (parts.success.some((part) => part.type !== "text")) return Result.fail("unsupported_content")
+  if (parts.success.contentParts.some((part) => part.type !== "text")) return Result.fail("unsupported_content")
 
-  const toolCalls = parseIndexedToolCalls(fields)
+  const directToolCalls = parseIndexedToolCalls(fields, TOOL_CALL_PATTERN)
 
-  if (Result.isFailure(toolCalls)) return Result.fail(toolCalls.failure)
+  if (Result.isFailure(directToolCalls)) return Result.fail(directToolCalls.failure)
 
-  const msg = Option.getOrElse(decodeMessageBucket(fields), (): typeof MessageBucket.Type => ({}))
+  let toolCalls = directToolCalls.success
 
-  if (Object.hasOwn(fields, "content") && msg.content === undefined) return Result.fail("malformed_messages")
+  if (parts.success.sawToolUse && toolCalls.length === 0) {
+    const contentToolCalls = parseIndexedToolCalls(fields, CONTENT_TOOL_CALL_PATTERN)
 
-  const contentFromParts = parts.success
+    if (Result.isFailure(contentToolCalls)) return Result.fail(contentToolCalls.failure)
+
+    if (contentToolCalls.success.length === 0) return Result.fail("malformed_messages")
+
+    toolCalls = contentToolCalls.success
+  }
+
+  const decodedMsg = decodeMessageBucket(fields)
+
+  if (Option.isNone(decodedMsg)) return Result.fail("malformed_messages")
+
+  const msg = decodedMsg.value
+
+  const contentFromParts = parts.success.contentParts
     .flatMap((part) => part.type === "text" ? [part.text] : [])
     .join("")
 
   const text = contentFromParts !== "" ? contentFromParts : (msg.content ?? "")
+  const reasoningFromParts = parts.success.reasoningParts.join("\n")
 
   const reasoning = msg.reasoning_content !== undefined && msg.reasoning_content !== ""
     ? msg.reasoning_content
+    : reasoningFromParts !== ""
+    ? reasoningFromParts
     : undefined
 
   return Result.succeed(Wire.compact<Message.Assistant>({
     role: "assistant",
     content: text === "" ? undefined : text,
     reasoning_content: reasoning,
-    tool_calls: toolCalls.success.length === 0 ? undefined : toolCalls.success
+    tool_calls: toolCalls.length === 0 ? undefined : toolCalls
   }))
 }
 
@@ -185,11 +249,13 @@ const parseMessageContent = (
   fields: Schema.JsonObject,
   plainContent: Option.Option<string>
 ): Result.Result<Message.Content, DropReason> => {
-  const parts = parseIndexedContentParts(fields)
+  const parts = parseIndexedContentParts(fields, "other")
 
   if (Result.isFailure(parts)) return Result.fail(parts.failure)
 
-  if (parts.success.length > 0) return Result.succeed(Normalize.collapseContent(parts.success))
+  if (parts.success.contentParts.length > 0) {
+    return Result.succeed(Normalize.collapseContent(parts.success.contentParts))
+  }
 
   return Result.succeed(Option.getOrElse(plainContent, () => ""))
 }
@@ -201,11 +267,13 @@ const parseInputMessages = (
   const toolNames = new Map<string, Tool.Name>()
 
   for (const fields of buckets) {
-    const msg = Option.getOrElse(decodeMessageBucket(fields), (): typeof MessageBucket.Type => ({}))
+    const decodedMsg = decodeMessageBucket(fields)
+
+    if (Option.isNone(decodedMsg)) return Result.fail("malformed_messages")
+
+    const msg = decodedMsg.value
 
     if (msg.role === undefined) return Result.fail("malformed_messages")
-
-    if (Object.hasOwn(fields, "content") && msg.content === undefined) return Result.fail("malformed_messages")
 
     const role = msg.role
 
@@ -339,10 +407,19 @@ const extract = (
 
   const tools = parseTools(attrs)
   const toolsCaptured = tools.length > 0
-  const model = Option.fromUndefinedOr(decoded["llm.model_name"])
+  const invocationParams = decoded["llm.invocation_parameters"]
+
+  const model = Option.fromUndefinedOr(
+    decoded["llm.response.model_name"] ??
+      decoded["llm.model_name"] ??
+      decoded["gen_ai.response.model"] ??
+      decoded["llm.request.model_name"] ??
+      invocationParams?.model ??
+      decoded["gen_ai.request.model"]
+  )
 
   const sampling = Option.flatMap(
-    Option.fromUndefinedOr(decoded["llm.invocation_parameters"]),
+    Option.fromUndefinedOr(invocationParams),
     Normalize.samplingFromInput
   )
 
@@ -358,8 +435,9 @@ const extract = (
 
   const error = Normalize.spanError(span, attrs)
 
-  const rawFinishReason = Normalize.firstNonEmptyString(
-    Option.fromUndefinedOr(decoded["gen_ai.response.finish_reasons"])
+  const rawFinishReason = Option.orElse(
+    Option.fromUndefinedOr(decoded["llm.finish_reason"]),
+    () => Normalize.firstNonEmptyString(Option.fromUndefinedOr(decoded["gen_ai.response.finish_reasons"]))
   )
 
   const finishReason = Normalize.normalizeFinishReason(rawFinishReason, reply, Option.isSome(error))
@@ -399,4 +477,14 @@ const classifyUnmatched = (attrs: Schema.JsonObject): Option.Option<UnmatchedSpa
     return Option.some(spanKind === "LLM" ? "missing_content" : "not_llm_span")
   })
 
-export const adapter: SpanAdapter = { extract, classifyUnmatched }
+const extractContext = (attrs: Schema.JsonObject): SpanContextContribution => {
+  const decoded = Option.getOrElse(decodeContextAttrs(attrs), (): typeof OpenInferenceContextAttrs.Type => ({}))
+
+  return {
+    session: Option.none(),
+    endUser: Option.none(),
+    labels: decoded["tag.tags"] !== undefined ? Normalize.tagEntries(decoded["tag.tags"]) : []
+  }
+}
+
+export const adapter: SpanAdapter = { extract, classifyUnmatched, extractContext }

@@ -1,9 +1,14 @@
 import { type Message, Time, Tool, Wire } from "@measuredintelligence/evals-core/schemas"
 import { Option, Predicate, Result, Schema } from "effect"
-import type { DropReason } from "../IngestCall.ts"
-import type { ExtractedCall, SpanAdapter, TraceContext, UnmatchedSpan } from "../internal/adapter.ts"
+import type { DropReason, Session } from "../IngestCall.ts"
+import type {
+  ExtractedCall,
+  SpanAdapter,
+  SpanContextContribution,
+  TraceContext,
+  UnmatchedSpan
+} from "../internal/adapter.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
-import { END_USER_ATTR_KEYS, sessionViaAttrKeys } from "../internal/sessionAttrs.ts"
 import type * as Otlp from "../Otlp.ts"
 
 const VERCEL_LLM_OPS: ReadonlySet<string> = new Set([
@@ -13,13 +18,20 @@ const VERCEL_LLM_OPS: ReadonlySet<string> = new Set([
   "ai.streamObject.doStream"
 ])
 
-const METADATA_PREFIX = "ai.telemetry.metadata."
+const CONTEXT_PREFIXES = ["ai.settings.context.", "ai.telemetry.metadata."] as const
 
-const RESERVED_METADATA_KEYS: ReadonlySet<string> = new Set(
-  [...Object.values(sessionViaAttrKeys).flat(), ...END_USER_ATTR_KEYS].flatMap((key) =>
-    key.startsWith(METADATA_PREFIX) ? [key.slice(METADATA_PREFIX.length)] : []
-  )
-)
+const VercelContextAttrs = Schema.Struct({
+  "ai.telemetry.metadata.sessionId": Normalize.soft(Normalize.TrimmedSessionId),
+  "ai.telemetry.metadata.session_id": Normalize.soft(Normalize.TrimmedSessionId),
+  "ai.settings.context.sessionId": Normalize.soft(Normalize.TrimmedSessionId),
+  "ai.settings.context.session_id": Normalize.soft(Normalize.TrimmedSessionId),
+  "ai.telemetry.metadata.userId": Normalize.soft(Normalize.TrimmedEndUserId),
+  "ai.telemetry.metadata.user_id": Normalize.soft(Normalize.TrimmedEndUserId),
+  "ai.settings.context.userId": Normalize.soft(Normalize.TrimmedEndUserId),
+  "ai.settings.context.user_id": Normalize.soft(Normalize.TrimmedEndUserId)
+})
+
+const RESERVED_CONTEXT_KEYS: ReadonlySet<string> = new Set(Object.keys(VercelContextAttrs.fields))
 
 const VercelAiAttrs = Schema.Struct({
   "ai.operationId": Normalize.soft(Normalize.TrimmedNonEmpty),
@@ -51,8 +63,10 @@ const VercelAiAttrs = Schema.Struct({
   "ai.usage.completionTokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.output_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "ai.usage.cachedInputTokens": Normalize.soft(Normalize.FiniteCoerced),
+  "ai.usage.inputTokenDetails.cacheReadTokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.cache_read.input_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "ai.usage.reasoningTokens": Normalize.soft(Normalize.FiniteCoerced),
+  "ai.usage.outputTokenDetails.reasoningTokens": Normalize.soft(Normalize.FiniteCoerced),
   "gen_ai.usage.reasoning.output_tokens": Normalize.soft(Normalize.FiniteCoerced),
   "ai.response.finishReason": Normalize.soft(Normalize.TrimmedNonEmpty),
   "gen_ai.response.finish_reasons": Normalize.soft(Normalize.StringArrayCoerced),
@@ -64,6 +78,8 @@ const VercelClassifyAttrs = Schema.Struct({
 })
 
 const decodeVercelAiAttrs = Schema.decodeUnknownOption(VercelAiAttrs)
+
+const decodeContextAttrs = Schema.decodeUnknownOption(VercelContextAttrs)
 
 const decodeClassifyAttrs = Schema.decodeUnknownOption(VercelClassifyAttrs)
 
@@ -402,23 +418,46 @@ const parseResponseReply = (
   })))
 }
 
-const extractMetadataLabels = (
+const extractContextLabels = (
   attrs: Schema.JsonObject
 ): ReadonlyArray<readonly [string, string]> => {
   const entries: Array<readonly [string, string]> = []
 
-  for (const [key, value] of Object.entries(attrs)) {
-    if (!key.startsWith(METADATA_PREFIX)) continue
+  for (const prefix of CONTEXT_PREFIXES) {
+    for (const [key, value] of Object.entries(attrs)) {
+      if (RESERVED_CONTEXT_KEYS.has(key) || !key.startsWith(prefix)) continue
 
-    const labelKey = key.slice(METADATA_PREFIX.length)
+      const labelKey = key.slice(prefix.length)
 
-    if (RESERVED_METADATA_KEYS.has(labelKey)) continue
-
-    if (Predicate.isString(value)) entries.push([labelKey, value])
-    else if (Predicate.isNumber(value) || Predicate.isBoolean(value)) entries.push([labelKey, String(value)])
+      if (Predicate.isString(value)) entries.push([labelKey, value])
+      else if (Predicate.isNumber(value) || Predicate.isBoolean(value)) entries.push([labelKey, String(value)])
+    }
   }
 
   return entries
+}
+
+const extractContext = (attrs: Schema.JsonObject): SpanContextContribution => {
+  const decoded = Option.getOrElse(decodeContextAttrs(attrs), (): typeof VercelContextAttrs.Type => ({}))
+
+  const sessionId = decoded["ai.telemetry.metadata.sessionId"] ??
+    decoded["ai.telemetry.metadata.session_id"] ??
+    decoded["ai.settings.context.sessionId"] ??
+    decoded["ai.settings.context.session_id"]
+
+  const endUserId = decoded["ai.telemetry.metadata.userId"] ??
+    decoded["ai.telemetry.metadata.user_id"] ??
+    decoded["ai.settings.context.userId"] ??
+    decoded["ai.settings.context.user_id"]
+
+  return {
+    session: Option.map(
+      Option.fromUndefinedOr(sessionId),
+      (id): Session => ({ id, via: "session_id" })
+    ),
+    endUser: Option.fromUndefinedOr(endUserId),
+    labels: extractContextLabels(attrs)
+  }
 }
 
 const extract = (
@@ -493,11 +532,15 @@ const extract = (
   )
 
   const cachedInputTokens = Option.fromUndefinedOr(
-    decoded["ai.usage.cachedInputTokens"] ?? decoded["gen_ai.usage.cache_read.input_tokens"]
+    decoded["ai.usage.inputTokenDetails.cacheReadTokens"] ??
+      decoded["ai.usage.cachedInputTokens"] ??
+      decoded["gen_ai.usage.cache_read.input_tokens"]
   )
 
   const reasoningTokens = Option.fromUndefinedOr(
-    decoded["ai.usage.reasoningTokens"] ?? decoded["gen_ai.usage.reasoning.output_tokens"]
+    decoded["ai.usage.outputTokenDetails.reasoningTokens"] ??
+      decoded["ai.usage.reasoningTokens"] ??
+      decoded["gen_ai.usage.reasoning.output_tokens"]
   )
 
   const usage = Normalize.buildUsage({
@@ -524,11 +567,6 @@ const extract = (
     Option.fromUndefinedOr(span.endTimeUnixNano)
   )
 
-  const labels = Normalize.mergeLabels(
-    Normalize.mergeLabels({}, extractMetadataLabels(attrs)),
-    Object.entries(context.labels)
-  )
-
   return Option.some(Result.succeed(Normalize.buildExtractedCall({
     externalSpanId: Normalize.externalSpanIdOf(span),
     traceKey: context.traceKey,
@@ -546,7 +584,7 @@ const extract = (
     at: Normalize.spanAt(span),
     session: context.session,
     endUser: context.endUser,
-    labels
+    labels: context.labels
   })))
 }
 
@@ -559,4 +597,4 @@ const classifyUnmatched = (attrs: Schema.JsonObject): Option.Option<UnmatchedSpa
     return Option.some(VERCEL_LLM_OPS.has(opId) ? "missing_content" : "not_llm_span")
   })
 
-export const adapter: SpanAdapter = { extract, classifyUnmatched }
+export const adapter: SpanAdapter = { extract, classifyUnmatched, extractContext }

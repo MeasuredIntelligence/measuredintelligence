@@ -1,0 +1,60 @@
+{
+  "vendor": "braintrust",
+  "capturedWith": {
+    "otlpProtobuf": {
+      "runtime": "go 1.27.4",
+      "packages": {
+        "github.com/braintrustdata/braintrust-sdk-go": "v0.26.0",
+        "github.com/braintrustdata/braintrust-sdk-go/trace/contrib/openai": "v0.26.0",
+        "github.com/openai/openai-go": "v1.12.0",
+        "go.opentelemetry.io/otel": "v1.48.0",
+        "go.opentelemetry.io/otel/sdk": "v1.48.0",
+        "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp": "v1.48.0"
+      },
+      "notes": "Braintrust Go SDK is OTel-native and emits braintrust.* OTLP Protobuf spans directly from trace/contrib/openai to /otel/v1/traces."
+    },
+    "logs3Rows": {
+      "runtime": "python 3.13.18",
+      "packages": {
+        "braintrust": "0.59.0",
+        "openai": "3.77.0",
+        "opentelemetry-api": "1.46.2",
+        "opentelemetry-sdk": "1.46.2",
+        "opentelemetry-exporter-otlp-proto-http": "1.46.2"
+      },
+      "notes": "Python braintrust init_logger + wrap_openai emits native rows to /logs3 (braintrust.otel.BraintrustSpanProcessor only forwards external OTel spans and does not emit wrap_openai spans over OTLP). Also verified JS braintrust@4.4.0 + @braintrust/otel@2.0.0 + openai@7.83.0 behaves identically."
+    }
+  },
+  "files": [
+    {
+      "path": "chat.pb",
+      "format": "otlp-protobuf",
+      "scenario": "chat",
+      "source": "braintrust-sdk-go"
+    },
+    {
+      "path": "tool_loop.pb",
+      "format": "otlp-protobuf",
+      "scenario": "tool_loop",
+      "source": "braintrust-sdk-go"
+    },
+    {
+      "path": "multimodal.pb",
+      "format": "otlp-protobuf",
+      "scenario": "multimodal",
+      "source": "braintrust-sdk-go"
+    },
+    {
+      "path": "error.pb",
+      "format": "otlp-protobuf",
+      "scenario": "error",
+      "source": "braintrust-sdk-go"
+    },
+    {
+      "path": "braintrust-rows.json",
+      "format": "braintrust-logs3-json",
+      "scenarios": ["chat", "tool_loop", "multimodal", "error"],
+      "source": "braintrust-python"
+    }
+  ]
+}

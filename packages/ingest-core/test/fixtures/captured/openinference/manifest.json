@@ -1,0 +1,25 @@
+{
+  "sdk": "openinference",
+  "packages": {
+    "openinference-instrumentation-openai": "0.1.81",
+    "openinference-instrumentation-anthropic": "3.4.3",
+    "openinference-instrumentation": "0.1.86",
+    "openinference-semantic-conventions": "0.1.48",
+    "openai": "3.77.0",
+    "anthropic": "2.25.0",
+    "opentelemetry-sdk": "1.46.2",
+    "opentelemetry-api": "1.46.2",
+    "opentelemetry-exporter-otlp-proto-http": "1.46.2",
+    "opentelemetry-proto": "1.46.2"
+  },
+  "files": [
+    "openai-chat.pb",
+    "openai-tool_loop.pb",
+    "openai-multimodal.pb",
+    "openai-error.pb",
+    "anthropic-chat.pb",
+    "anthropic-tool_loop.pb",
+    "anthropic-multimodal.pb",
+    "anthropic-error.pb"
+  ]
+}

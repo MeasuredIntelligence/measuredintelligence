@@ -375,6 +375,85 @@ describe("BraintrustExport", () => {
     expect(subMsBatch.calls).toHaveLength(1)
     expect(subMsBatch.calls[0]!.recorded.call.time).toEqual({ start: 1712345678, end: 1712345678.842 })
   })
+
+  it("drops braintrust_attachment image parts as unsupported_content and omits firstTokenMs on errored rows without a reply", () => {
+    const attachmentBatch = Ingest.extractRows("braintrust_export", [
+      {
+        id: "bt-attachment-img",
+        span_attributes: { type: "llm" },
+        input: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Describe this image." },
+              {
+                type: "image_url",
+                image_url: {
+                  url: {
+                    type: "braintrust_attachment",
+                    key: "att-123",
+                    filename: "photo.png",
+                    content_type: "image/png"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        output: { role: "assistant", content: "A photo." }
+      }
+    ])
+
+    expect(attachmentBatch.calls).toHaveLength(0)
+    expect(attachmentBatch.dropped.unsupported_content).toBe(1)
+
+    const errorBatch = Ingest.extractRows("braintrust_export", [
+      {
+        id: "bt-err-no-reply-ttft",
+        span_attributes: { type: "llm" },
+        input: [{ role: "user", content: "Hello" }],
+        metrics: {
+          start: 1712345678,
+          end: 1712345679,
+          time_to_first_token: 0.45
+        },
+        error: { type: "RateLimitError", message: "Too many requests", status_code: 429 }
+      },
+      {
+        id: "bt-err-with-reply-ttft",
+        span_attributes: { type: "llm" },
+        input: [{ role: "user", content: "Hello" }],
+        output: { role: "assistant", content: "Partial reply" },
+        metrics: {
+          start: 1712345678,
+          end: 1712345679,
+          time_to_first_token: 0.25
+        },
+        error: "stream interrupted"
+      }
+    ])
+
+    expect(errorBatch.calls).toHaveLength(2)
+    expect(errorBatch.dropped).toEqual(IngestCall.emptyDroppedCounts())
+
+    const errNoReply = errorBatch.calls[0]!
+
+    expect(isIngestedCall(errNoReply)).toBe(true)
+    expect(errNoReply.reply).toBeUndefined()
+    expect(errNoReply.recorded.firstTokenMs).toBeUndefined()
+    expect(errNoReply.recorded.call.error).toEqual({
+      type: "RateLimitError",
+      message: "Too many requests",
+      status_code: 429
+    })
+
+    const errWithReply = errorBatch.calls[1]!
+
+    expect(isIngestedCall(errWithReply)).toBe(true)
+    expect(errWithReply.reply).toEqual({ role: "assistant", content: "Partial reply" })
+    expect(errWithReply.recorded.firstTokenMs).toBe(250)
+    expect(errWithReply.recorded.call.error).toEqual({ type: "error", message: "stream interrupted" })
+  })
 })
 
 describe("LangfuseExport", () => {
@@ -539,7 +618,7 @@ describe("LangfuseExport", () => {
     expect(summedCall.tools).toHaveLength(1)
   })
 
-  it("falls back traceKey to trace_id or id when session_id is missing or invalid, clamps negative TTFT to 0, handles empty JSON output, and maps ERROR level", () => {
+  it("falls back traceKey to trace_id or id when session_id is missing or invalid, suppresses firstTokenMs on errored rows without a reply, clamps negative TTFT to 0, handles empty JSON output, and maps ERROR level", () => {
     const batch = Ingest.extractRows("langfuse_export", [
       {
         id: "obs-fallback-1",
@@ -561,10 +640,19 @@ describe("LangfuseExport", () => {
         output: "{}",
         level: "WARNING",
         status_message: "slow response"
+      },
+      {
+        id: "obs-neg-ttft",
+        trace_id: "trace-neg-ttft",
+        type: "GENERATION",
+        input: "Hello",
+        output: "Hi",
+        start_time: 1775133296500,
+        completion_start_time: 1775133296400
       }
     ])
 
-    expect(batch.calls).toHaveLength(2)
+    expect(batch.calls).toHaveLength(3)
 
     const call = batch.calls[0]!
 
@@ -572,7 +660,7 @@ describe("LangfuseExport", () => {
     expect(call.session).toBeUndefined()
     expect(call.traceKey).toBe("trace-fallback-1")
     expect(call.reply).toBeUndefined()
-    expect(call.recorded.firstTokenMs).toBe(0)
+    expect(call.recorded.firstTokenMs).toBeUndefined()
     expect(call.recorded.call.error).toEqual({ type: "error", message: "upstream timeout" })
     expect(call.recorded.call.finish_reason).toBeNull()
 
@@ -582,6 +670,11 @@ describe("LangfuseExport", () => {
     expect(noTraceCall.reply).toBeUndefined()
     expect(noTraceCall.recorded.call.finish_reason).toBeNull()
     expect(noTraceCall.recorded.call.error).toBeUndefined()
+
+    const negTtftCall = batch.calls[2]!
+
+    expect(isIngestedCall(negTtftCall)).toBe(true)
+    expect(negTtftCall.recorded.firstTokenMs).toBe(0)
   })
 
   it("drops GENERATION rows with missing or malformed input content", () => {
@@ -709,5 +802,85 @@ describe("LangfuseExport", () => {
     expect(outputOnlyCall.messages).toEqual([])
     expect(outputOnlyCall.reply).toEqual({ role: "assistant", content: "Standalone Langfuse answer" })
     expect(outputOnlyCall.recorded.call.finish_reason).toBe("stop")
+  })
+
+  it("drops langfuseMedia image sentinels as unsupported_content and normalizes raw OpenAI nested usage_details alongside exclusive Langfuse usage_details", () => {
+    const mediaBatch = Ingest.extractRows("langfuse_export", [
+      {
+        id: "obs-media-sentinel",
+        trace_id: "trace-media",
+        type: "GENERATION",
+        input: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "What is in this screenshot?" },
+              {
+                type: "image_url",
+                image_url: {
+                  url: "@@@langfuseMedia:type=image/png|id=abc123|source=bytes@@@"
+                }
+              }
+            ]
+          }
+        ],
+        output: "A chart."
+      }
+    ])
+
+    expect(mediaBatch.calls).toHaveLength(0)
+    expect(mediaBatch.dropped.unsupported_content).toBe(1)
+
+    const usageBatch = Ingest.extractRows("langfuse_export", [
+      {
+        id: "obs-raw-openai-usage",
+        trace_id: "trace-raw-openai",
+        type: "GENERATION",
+        input: [{ role: "user", content: "Solve this." }],
+        output: { role: "assistant", content: "42" },
+        usage_details: {
+          prompt_tokens: 1000,
+          completion_tokens: 200,
+          prompt_tokens_details: { cached_tokens: 400 },
+          completion_tokens_details: { reasoning_tokens: 50 }
+        }
+      },
+      {
+        id: "obs-normalized-usage",
+        trace_id: "trace-normalized",
+        type: "GENERATION",
+        input: [{ role: "user", content: "Solve this." }],
+        output: { role: "assistant", content: "42" },
+        usage_details: {
+          input: 600,
+          input_cache_read: 400,
+          output: 150,
+          output_reasoning: 50
+        }
+      }
+    ])
+
+    expect(usageBatch.calls).toHaveLength(2)
+    expect(usageBatch.dropped).toEqual(IngestCall.emptyDroppedCounts())
+
+    const rawOpenAiCall = usageBatch.calls[0]!
+
+    expect(isIngestedCall(rawOpenAiCall)).toBe(true)
+    expect(rawOpenAiCall.recorded.call.usage).toEqual({
+      prompt_tokens: 600,
+      completion_tokens: 200,
+      cached_input_tokens: 400,
+      reasoning_tokens: 50
+    })
+
+    const normalizedCall = usageBatch.calls[1]!
+
+    expect(isIngestedCall(normalizedCall)).toBe(true)
+    expect(normalizedCall.recorded.call.usage).toEqual({
+      prompt_tokens: 600,
+      completion_tokens: 200,
+      cached_input_tokens: 400,
+      reasoning_tokens: 50
+    })
   })
 })

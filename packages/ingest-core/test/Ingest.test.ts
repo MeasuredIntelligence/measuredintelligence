@@ -385,4 +385,89 @@ describe("Ingest", () => {
       EvalsIds.ModelId.make("anthropic/claude-3-5-sonnet")
     )
   })
+
+  it("enforces session tier precedence across Langfuse, standard session.id, and vendor metadata", () => {
+    const hybridLangfuseVercel = spanWith(
+      [
+        ...dialectFixtures.gen_ai.attributes,
+        str("ai.telemetry.metadata.sessionId", "vercel_sess_1234"),
+        str("langfuse.session.id", "lf_sess_5678")
+      ],
+      { spanId: SPAN_ID_1 }
+    )
+
+    const standardAndBraintrust = spanWith(
+      [
+        ...dialectFixtures.gen_ai.attributes,
+        str("session.id", "std_sess_1234"),
+        str("braintrust.metadata.session_id", "bt_sess_5678")
+      ],
+      { spanId: SPAN_ID_2 }
+    )
+
+    const batch = Ingest.extractOtlp({
+      resourceSpans: [{
+        scopeSpans: [{ spans: [hybridLangfuseVercel, standardAndBraintrust] }]
+      }]
+    })
+
+    expect(batch.calls).toHaveLength(2)
+    expect(batch.calls[0]?.session).toEqual({ id: "lf_sess_5678", via: "langfuse.session_id" })
+    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal for session.id
+    expect(batch.calls[1]?.session).toEqual({ id: "std_sess_1234", via: "session_id" })
+  })
+
+  it("preserves measured.labels.* when adapter tags already fill the 16-label cap", () => {
+    const sixteenTags = Array.from({ length: 16 }, (_, idx) => AnyValue.String({ value: `tag${idx}:val${idx}` }))
+
+    const span = spanWith([
+      ...dialectFixtures.gen_ai.attributes,
+      { key: "tag.tags", value: AnyValue.Array({ values: sixteenTags }) },
+      str("measured.labels.env", "prod")
+    ])
+
+    const batch = Ingest.extractOtlp({
+      resourceSpans: [{ scopeSpans: [{ spans: [span] }] }]
+    })
+
+    expect(batch.calls).toHaveLength(1)
+    const labels = batch.calls[0]?.labels
+    expect(labels).toMatchObject({ env: "prod" })
+    expect(Object.keys(labels ?? {})).toHaveLength(16)
+  })
+
+  it("falls through empty exception.message attributes and events to a later exception event", () => {
+    const span = spanWith(
+      [
+        ...dialectFixtures.gen_ai.attributes,
+        str("exception.message", "")
+      ],
+      {
+        status: { code: "error" },
+        events: [
+          {
+            name: "exception",
+            attributes: [str("exception.message", "")]
+          },
+          {
+            name: "exception",
+            attributes: [
+              str("exception.type", "RateLimitError"),
+              str("exception.message", "Quota exceeded")
+            ]
+          }
+        ]
+      }
+    )
+
+    const batch = Ingest.extractOtlp({
+      resourceSpans: [{ scopeSpans: [{ spans: [span] }] }]
+    })
+
+    expect(batch.calls).toHaveLength(1)
+    expect(batch.calls[0]?.recorded.call.error).toEqual({
+      type: "RateLimitError",
+      message: "Quota exceeded"
+    })
+  })
 })

@@ -3,39 +3,21 @@ import { Option, Predicate, Result, Schema, Struct } from "effect"
 import { ExternalSpanId } from "../Ids.ts"
 import type { Session } from "../IngestCall.ts"
 import type { RowExtractor } from "../internal/adapter.ts"
+import {
+  BraintrustMetadata,
+  BraintrustMetrics,
+  BraintrustSpanAttributes,
+  usageFromBraintrustMetrics
+} from "../internal/braintrust.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
 
 const TrimmedExternalSpanId = Schema.Trim.pipe(Schema.decodeTo(ExternalSpanId))
 
-const SpanAttributes = Schema.Struct({
-  type: Normalize.soft(Normalize.TrimmedNonEmpty)
-})
-
-const BraintrustMetrics = Schema.Struct({
-  start: Normalize.soft(Normalize.FlexTimestamp),
-  end: Normalize.soft(Normalize.FlexTimestamp),
-  duration: Normalize.soft(Normalize.MillisFromSecondsCoerced),
-  prompt_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  input_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  completion_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  output_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  prompt_cached_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  cached_input_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  completion_reasoning_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  reasoning_tokens: Normalize.soft(Normalize.FiniteCoerced),
-  estimated_cost: Normalize.soft(Normalize.FiniteCoerced),
-  cost: Normalize.soft(Normalize.FiniteCoerced),
-  time_to_first_token: Normalize.soft(Normalize.MillisFromSecondsCoerced)
-})
-
-const BraintrustMetadata = Normalize.SamplingInput.mapFields(
+const BraintrustExportMetrics = BraintrustMetrics.mapFields(
   Struct.assign({
-    model: Normalize.soft(Normalize.TrimmedModelName),
-    tools: Normalize.soft(Normalize.jsonOrJsonString(Schema.Array(Schema.Json))),
-    session_id: Normalize.soft(Normalize.TrimmedSessionId),
-    user_id: Normalize.soft(Normalize.TrimmedEndUserId),
-    finish_reason: Normalize.soft(Normalize.TrimmedNonEmpty),
-    stop_reason: Normalize.soft(Normalize.TrimmedNonEmpty)
+    start: Normalize.soft(Normalize.FlexTimestamp),
+    end: Normalize.soft(Normalize.FlexTimestamp),
+    duration: Normalize.soft(Normalize.MillisFromSecondsCoerced)
   })
 )
 
@@ -47,7 +29,7 @@ const BraintrustInputMeta = Normalize.SamplingInput.mapFields(
 
 const ErrorStatusCode = Normalize.IntCoerced.check(Schema.isGreaterThanOrEqualTo(400))
 
-const ErrorObject = Wire.loose({
+const ErrorFields = Schema.Struct({
   type: Normalize.soft(Normalize.TrimmedNonEmpty),
   name: Normalize.soft(Normalize.TrimmedNonEmpty),
   error_type: Normalize.soft(Normalize.TrimmedNonEmpty),
@@ -56,6 +38,8 @@ const ErrorObject = Wire.loose({
   status_code: Normalize.soft(ErrorStatusCode),
   status: Normalize.soft(ErrorStatusCode)
 })
+
+const ErrorObject = Wire.loose(ErrorFields.fields)
 
 const BraintrustErrorEmpty = Schema.Union([
   Schema.Null,
@@ -73,10 +57,10 @@ const Row = Schema.Struct({
   id: Normalize.soft(TrimmedExternalSpanId),
   span_id: Normalize.soft(TrimmedExternalSpanId),
   root_span_id: Normalize.soft(Normalize.TrimmedNonEmpty),
-  span_attributes: Normalize.soft(Normalize.jsonOrJsonString(SpanAttributes)),
+  span_attributes: Normalize.soft(Normalize.jsonOrJsonString(BraintrustSpanAttributes)),
   input: Normalize.soft(Normalize.ParquetJson),
   output: Normalize.soft(Normalize.ParquetJson),
-  metrics: Normalize.soft(Normalize.jsonOrJsonString(BraintrustMetrics)),
+  metrics: Normalize.soft(Normalize.jsonOrJsonString(BraintrustExportMetrics)),
   metadata: Normalize.soft(Normalize.jsonOrJsonString(BraintrustMetadata)),
   created: Normalize.soft(Normalize.FlexTimestamp),
   error: Normalize.soft(BraintrustError),
@@ -91,15 +75,7 @@ const decodeEpochMillis = Schema.decodeUnknownOption(Time.EpochMillis)
 
 const TRACEBACK_KEYS: ReadonlySet<string> = new Set(["traceback", "stack", "stacktrace"])
 
-const EXTRACTED_ERROR_KEYS: ReadonlySet<string> = new Set([
-  "type",
-  "name",
-  "error_type",
-  "status_code",
-  "status",
-  "message",
-  "error"
-])
+const EXTRACTED_ERROR_KEYS: ReadonlySet<string> = new Set(Object.keys(ErrorFields.fields))
 
 const stripTracebacks = (value: Schema.Json): Schema.Json => {
   if (Array.isArray(value)) return value.map(stripTracebacks)
@@ -214,17 +190,7 @@ export const extractRow: RowExtractor = (raw) => {
     () => Option.flatMap(inputMeta, Normalize.samplingFromInput)
   )
 
-  const usage = Normalize.buildUsage({
-    promptTokens: Option.fromUndefinedOr(row.metrics?.prompt_tokens ?? row.metrics?.input_tokens),
-    completionTokens: Option.fromUndefinedOr(row.metrics?.completion_tokens ?? row.metrics?.output_tokens),
-    cachedInputTokens: Option.fromUndefinedOr(row.metrics?.prompt_cached_tokens ?? row.metrics?.cached_input_tokens),
-    reasoningTokens: Option.fromUndefinedOr(
-      row.metrics?.completion_reasoning_tokens ?? row.metrics?.reasoning_tokens
-    ),
-    cost: Option.fromUndefinedOr(row.metrics?.estimated_cost ?? row.metrics?.cost),
-    inputIncludesCacheRead: true,
-    outputExcludesReasoning: false
-  })
+  const usage = usageFromBraintrustMetrics(Option.fromUndefinedOr(row.metrics))
 
   const startMs = Option.orElse(Option.fromUndefinedOr(row.metrics?.start), () => Option.fromUndefinedOr(row.created))
 
@@ -239,7 +205,7 @@ export const extractRow: RowExtractor = (raw) => {
 
   const timeSpan = Normalize.timeSpanFromEpochMillis(startMs, endMs)
   const at = Option.getOrElse(startMs, () => Time.EpochMillis.make(0))
-  const firstTokenMs = Option.fromUndefinedOr(row.metrics?.time_to_first_token)
+  const firstTokenMs = Option.fromUndefinedOr(row.metrics?.time_to_first_token ?? row.metrics?.ttft)
 
   const session = Option.map(
     Option.fromUndefinedOr(row.metadata?.session_id),
