@@ -246,8 +246,7 @@ describe("Real-SDK captured OTLP & export fixtures", () => {
     it("propagates Vercel AI v7 OTel root runtime context and extracts Braintrust /logs3 chat row", () => {
       const vercelV7Otel = decodePb("vercel_ai/v7_otel_chat.pb").calls[0]!
 
-      // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-      expect(vercelV7Otel.session).toEqual({ id: "sess_capture_1", via: "session_id" })
+      expect(vercelV7Otel.session).toBe("sess_capture_1")
       expect(vercelV7Otel.endUser).toBe("user_capture_1")
       expect(vercelV7Otel.labels).toEqual({ env: "prod" })
 
@@ -286,7 +285,7 @@ describe("Real-SDK captured OTLP & export fixtures", () => {
         assertWeatherToolResultTurn(turn2)
 
         for (const call of [turn1, turn2]) {
-          expect(call.session?.id).toBe("sess_capture_1")
+          expect(call.session).toBe("sess_capture_1")
           expect(call.endUser).toBe("user_capture_1")
 
           if (expectEnvLabel) expect(call.labels).toEqual({ env: "prod" })
@@ -300,8 +299,7 @@ describe("Real-SDK captured OTLP & export fixtures", () => {
 
       assertWeatherToolCall(turn1!, true)
       assertWeatherToolResultTurn(turn2!)
-      // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-      expect(turn1!.session).toEqual({ id: "sess_capture_1", via: "session_id" })
+      expect(turn1!.session).toBe("sess_capture_1")
       expect(turn1!.endUser).toBe("user_capture_1")
       expect(turn1!.labels).toEqual({ env: "prod" })
     })
@@ -375,8 +373,7 @@ describe("Real-SDK captured OTLP & export fixtures", () => {
         expect(call.recorded.call.sampling?.temperature).toBe(0.2)
         expect(call.recorded.call.sampling?.max_tokens).toBe(256)
         expect(call.recorded.call.usage).toEqual(usage)
-        // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-        expect(call.session).toEqual({ id: "sess_capture_1", via: "session_id" })
+        expect(call.session).toBe("sess_capture_1")
         expect(call.endUser).toBe("user_capture_1")
         expect(call.labels).toEqual({ env: "prod" })
         expect(Option.getOrElse(Option.fromUndefinedOr(call.recorded.firstTokenMs), () => -1)).toBeGreaterThan(0)

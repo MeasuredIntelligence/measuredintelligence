@@ -189,7 +189,7 @@ describe("GenAi adapter", () => {
     expect(call.dialect).toBe("gen_ai")
     expect(call.externalSpanId).toBe(`${TRACE_ID}:${SPAN_ID}`)
     expect(call.model).toBe("claude-sonnet-4-20250514")
-    expect(call.session).toEqual({ id: "conv_12345678", via: "gen_ai.conversation.id" })
+    expect(call.session).toBe("conv_12345678")
     expect(call.endUser).toBe("user_42")
     expect(call.toolsCaptured).toBe(true)
     expect(call.tools).toHaveLength(1)
@@ -284,7 +284,7 @@ describe("GenAi adapter", () => {
     expect(call.tools).toEqual([])
     expect(call.recorded.call.finish_reason).toBe("length")
     expect(call.at).toBe(1_700_000_001_623)
-    expect(call.session).toEqual({ id: "sess_from_ctx", via: "gen_ai.conversation.id" })
+    expect(call.session).toBe("sess_from_ctx")
     expect(call.endUser).toBe("ctx-user")
     expect(call.labels).toEqual({ env: "canary" })
   })
@@ -796,8 +796,7 @@ describe("OpenInference adapter", () => {
 
     expect(call.dialect).toBe("openinference")
     expect(call.model).toBe("gpt-4o-2024-11-20")
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal for session.id
-    expect(call.session).toEqual({ id: "oi_session_99", via: "session_id" })
+    expect(call.session).toBe("oi_session_99")
     expect(call.endUser).toBe("alice@example.com")
     expect(call.labels).toEqual({ prod: "", support: "" })
     expect(call.toolsCaptured).toBe(true)
@@ -1272,8 +1271,7 @@ describe("VercelAi adapter", () => {
 
     expect(call.dialect).toBe("vercel_ai")
     expect(call.model).toBe("claude-sonnet-4-20250514")
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal for sessionId metadata
-    expect(call.session).toEqual({ id: "vercel_sess_01", via: "session_id" })
+    expect(call.session).toBe("vercel_sess_01")
     expect(call.endUser).toBe("u_987")
     expect(call.labels).toEqual({ team: "growth" })
     expect(call.toolsCaptured).toBe(true)
@@ -1456,8 +1454,7 @@ describe("VercelAi adapter", () => {
       ])
     )
 
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: SessionVia literal for sessionId metadata
-    expect(call.session).toEqual({ id: "sess_meta", via: "session_id" })
+    expect(call.session).toBe("sess_meta")
     expect(call.endUser).toBe("user_meta")
     expect(call.labels).toEqual({ team: "platform", tier: "pro" })
   })
@@ -1615,8 +1612,7 @@ describe("VercelAi adapter", () => {
 
     expect(isValidIngestedCall(childCall)).toBe(true)
     expect(childCall.dialect).toBe("gen_ai")
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: SessionVia literal for Vercel context sessionId
-    expect(childCall.session).toEqual({ id: "v7_sess_01", via: "session_id" })
+    expect(childCall.session).toBe("v7_sess_01")
     expect(childCall.endUser).toBe("v7_user_01")
     expect(childCall.labels).toEqual({ env: "prod" })
 
@@ -1637,8 +1633,7 @@ describe("VercelAi adapter", () => {
     )
 
     expect(v7Legacy.dialect).toBe("vercel_ai")
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: SessionVia literal for Vercel context sessionId
-    expect(v7Legacy.session).toEqual({ id: "v7_legacy_sess", via: "session_id" })
+    expect(v7Legacy.session).toBe("v7_legacy_sess")
     expect(v7Legacy.endUser).toBe("v7_legacy_user")
     expect(v7Legacy.labels).toEqual({ env: "preview" })
     expect(v7Legacy.recorded.call.usage).toEqual({

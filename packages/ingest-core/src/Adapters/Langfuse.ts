@@ -1,6 +1,6 @@
 import { type ModelCall, type Sampling, Time, type Usage } from "@measuredintelligence/evals-core/schemas"
 import { Option, Result, Schema } from "effect"
-import type { DropReason, Session } from "../IngestCall.ts"
+import type { DropReason } from "../IngestCall.ts"
 import {
   emptyContextContribution,
   type ExtractedCall,
@@ -34,8 +34,8 @@ const decodeObservationType = Schema.decodeUnknownOption(LangfuseObservationType
 
 const LangfuseAttrs = Schema.Struct({
   "langfuse.observation.type": Normalize.soft(Normalize.TrimmedNonEmpty),
-  "langfuse.observation.input": Normalize.soft(Normalize.VendorJson),
-  "langfuse.observation.output": Normalize.soft(Normalize.VendorJson),
+  "langfuse.observation.input": Normalize.soft(Normalize.StructuredJson),
+  "langfuse.observation.output": Normalize.soft(Normalize.StructuredJson),
   "langfuse.observation.model.name": Normalize.soft(Normalize.TrimmedModelName),
   "gen_ai.response.model": Normalize.soft(Normalize.TrimmedModelName),
   "gen_ai.request.model": Normalize.soft(Normalize.TrimmedModelName),
@@ -215,10 +215,7 @@ const extractContext = (attrs: Schema.JsonObject): SpanContextContribution =>
   Option.match(decodeLangfuseContextAttrs(attrs), {
     onNone: () => emptyContextContribution,
     onSome: (decoded): SpanContextContribution => ({
-      session: Option.map(
-        Option.fromUndefinedOr(decoded["langfuse.session.id"]),
-        (id): Session => ({ id, via: "langfuse.session_id" })
-      ),
+      session: Option.fromUndefinedOr(decoded["langfuse.session.id"]),
       endUser: Option.fromUndefinedOr(decoded["langfuse.user.id"]),
       labels: decoded["langfuse.trace.tags"] !== undefined
         ? Normalize.tagEntries(decoded["langfuse.trace.tags"])

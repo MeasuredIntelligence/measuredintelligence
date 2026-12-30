@@ -41,21 +41,6 @@ export type DropReason = typeof DropReason.Type
 
 export const emptyDroppedCounts = (): Record<DropReason, number> => ({ ...zeroDropped })
 
-const SessionVia = Schema.Literals([
-  "gen_ai.conversation.id",
-  "langfuse.session_id",
-  "session_id"
-]).annotate({
-  identifier: "IngestSessionVia"
-})
-
-export const Session = Schema.Struct({
-  id: EvalsIds.SessionId,
-  via: SessionVia
-}).annotate({ identifier: "IngestSession" })
-
-export type Session = typeof Session.Type
-
 export const IngestedCall = Schema.Struct({
   externalSpanId: ExternalSpanId,
   traceKey: TraceKey,
@@ -67,7 +52,7 @@ export const IngestedCall = Schema.Struct({
   model: Schema.optional(EvalsIds.ModelName),
   recorded: ReplayTurn.RecordedCall,
   at: Time.EpochMillis,
-  session: Schema.optional(Session),
+  session: Schema.optional(EvalsIds.SessionId),
   endUser: Schema.optional(EvalsIds.EndUserId),
   labels: Schema.optional(Labels.Labels)
 }).annotate({ identifier: "IngestedCall" })

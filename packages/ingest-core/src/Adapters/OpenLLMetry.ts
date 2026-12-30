@@ -1,6 +1,6 @@
 import { type Message, type Sampling, Tool, type Usage, Wire } from "@measuredintelligence/evals-core/schemas"
 import { Match, Option, Predicate, Result, Schema, Struct } from "effect"
-import type { DropReason, Session } from "../IngestCall.ts"
+import type { DropReason } from "../IngestCall.ts"
 import {
   emptyContextContribution,
   type ExtractedCall,
@@ -85,8 +85,8 @@ const decodeClassifyAttrs = Schema.decodeUnknownOption(ClassifyAttrs)
 
 const OpenLLMetryAttrs = SpanKindAttrs.mapFields(
   Struct.assign({
-    "gen_ai.prompt": Normalize.soft(Normalize.VendorJson),
-    "gen_ai.completion": Normalize.soft(Normalize.VendorJson),
+    "gen_ai.prompt": Normalize.soft(Normalize.StructuredJson),
+    "gen_ai.completion": Normalize.soft(Normalize.StructuredJson),
     "gen_ai.tool.definitions": Normalize.soft(Normalize.jsonOrJsonString(Schema.Array(Schema.Json))),
     "gen_ai.response.model": Normalize.soft(Normalize.TrimmedModelName),
     "gen_ai.request.model": Normalize.soft(Normalize.TrimmedModelName),
@@ -1053,13 +1053,10 @@ const extractContext = (attrs: Schema.JsonObject): SpanContextContribution =>
   Option.match(decodeOpenLLMetryContextAttrs(attrs), {
     onNone: () => emptyContextContribution,
     onSome: (decoded): SpanContextContribution => ({
-      session: Option.map(
-        Option.fromUndefinedOr(
-          decoded["traceloop.association.properties.session_id"] ??
-            decoded["langsmith.metadata.session_id"] ??
-            decoded["langsmith.trace.session_id"]
-        ),
-        (id): Session => ({ id, via: "session_id" })
+      session: Option.fromUndefinedOr(
+        decoded["traceloop.association.properties.session_id"] ??
+          decoded["langsmith.metadata.session_id"] ??
+          decoded["langsmith.trace.session_id"]
       ),
       endUser: Option.fromUndefinedOr(
         decoded["traceloop.association.properties.user_id"] ??

@@ -1,7 +1,6 @@
 import { type ModelCall, Time, Wire } from "@measuredintelligence/evals-core/schemas"
 import { Option, Predicate, Result, Schema, Struct } from "effect"
 import { ExternalSpanId } from "../Ids.ts"
-import type { Session } from "../IngestCall.ts"
 import type { RowExtractor } from "../internal/adapter.ts"
 import {
   BraintrustMetadata,
@@ -58,8 +57,8 @@ const Row = Schema.Struct({
   span_id: Normalize.soft(TrimmedExternalSpanId),
   root_span_id: Normalize.soft(Normalize.TrimmedNonEmpty),
   span_attributes: Normalize.soft(Normalize.jsonOrJsonString(BraintrustSpanAttributes)),
-  input: Normalize.soft(Normalize.ParquetJson),
-  output: Normalize.soft(Normalize.ParquetJson),
+  input: Normalize.soft(Normalize.UnwrappedJson),
+  output: Normalize.soft(Normalize.UnwrappedJson),
   metrics: Normalize.soft(Normalize.jsonOrJsonString(BraintrustExportMetrics)),
   metadata: Normalize.soft(Normalize.jsonOrJsonString(BraintrustMetadata)),
   created: Normalize.soft(Normalize.FlexTimestamp),
@@ -207,10 +206,7 @@ export const extractRow: RowExtractor = (raw) => {
   const at = Option.getOrElse(startMs, () => Time.EpochMillis.make(0))
   const firstTokenMs = Option.fromUndefinedOr(row.metrics?.time_to_first_token ?? row.metrics?.ttft)
 
-  const session = Option.map(
-    Option.fromUndefinedOr(row.metadata?.session_id),
-    (id): Session => ({ id, via: "session_id" })
-  )
+  const session = Option.fromUndefinedOr(row.metadata?.session_id)
 
   const endUser = Option.fromUndefinedOr(row.metadata?.user_id)
   const labels = Normalize.mergeLabels({}, Normalize.tagEntries(row.tags ?? []))

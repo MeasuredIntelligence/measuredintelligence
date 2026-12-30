@@ -9,14 +9,7 @@ import * as OpenInference from "./Adapters/OpenInference.ts"
 import * as OpenLLMetry from "./Adapters/OpenLLMetry.ts"
 import * as VercelAi from "./Adapters/VercelAi.ts"
 import type { ExternalSpanId, TraceKey } from "./Ids.ts"
-import {
-  type DropReason,
-  emptyDroppedCounts,
-  type IngestedCall,
-  type RowDialect,
-  type Session,
-  SpanDialect
-} from "./IngestCall.ts"
+import { type DropReason, emptyDroppedCounts, type IngestedCall, type RowDialect, SpanDialect } from "./IngestCall.ts"
 import type { RowExtractor, SpanAdapter, TraceContext } from "./internal/adapter.ts"
 import { mergeLabels, normalizeTraceKey, soft, TrimmedEndUserId, TrimmedSessionId } from "./internal/ingestNormalize.ts"
 import * as Otlp from "./Otlp.ts"
@@ -56,37 +49,17 @@ const emptyContext = (traceKey: TraceKey): TraceContext => ({
   catalogModelHint: Option.none()
 })
 
-const sessionPriority = (session: Session): number =>
-  Match.value(session.via).pipe(
-    Match.when("gen_ai.conversation.id", () => 0),
-    Match.when("langfuse.session_id", () => 1),
-    Match.when("session_id", () => 3),
-    Match.exhaustive
-  )
-
 const extractSpanContext = (attrs: Schema.JsonObject) => {
   const generic = Option.getOrElse(decodeGenericContextAttrs(attrs), (): typeof GenericContextAttrs.Type => ({}))
 
-  let bestSession: Option.Option<Session> = Option.map(
-    Option.fromUndefinedOr(generic["session.id"]),
-    (id): Session => ({ id, via: "session_id" })
-  )
-
-  let bestPriority = Option.isSome(bestSession) ? 2 : 99
+  let adapterSession: Option.Option<EvalsIds.SessionId> = Option.none()
   let adapterEndUser: Option.Option<EvalsIds.EndUserId> = Option.none()
   const adapterLabelEntries: Array<readonly [string, string]> = []
 
   for (const dialect of ORDERED_SPAN_DIALECTS) {
     const contribution = spanAdapters[dialect].extractContext(attrs)
 
-    if (Option.isSome(contribution.session)) {
-      const rank = sessionPriority(contribution.session.value)
-
-      if (rank < bestPriority) {
-        bestSession = contribution.session
-        bestPriority = rank
-      }
-    }
+    if (Option.isNone(adapterSession) && Option.isSome(contribution.session)) adapterSession = contribution.session
 
     if (Option.isNone(adapterEndUser) && Option.isSome(contribution.endUser)) adapterEndUser = contribution.endUser
 
@@ -109,10 +82,11 @@ const extractSpanContext = (attrs: Schema.JsonObject) => {
     Object.entries(fallbackLabels).filter(([key]) => !(key in measuredLabels))
   )
 
+  const genericSession = Option.fromUndefinedOr(generic["session.id"])
   const genericEndUser = Option.fromUndefinedOr(generic["enduser.id"] ?? generic["user.id"])
 
   return {
-    session: bestSession,
+    session: Option.orElse(genericSession, () => adapterSession),
     endUser: Option.orElse(genericEndUser, () => adapterEndUser),
     labels,
     catalogModelHint: Option.fromUndefinedOr(generic["measured.model"])

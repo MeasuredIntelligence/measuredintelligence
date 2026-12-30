@@ -17,7 +17,7 @@ import * as Anthropic from "@measuredintelligence/evals-core/Verifiers/Anthropic
 import * as Chat from "@measuredintelligence/evals-core/Verifiers/Chat"
 import { Effect, Option, Predicate, Result, Schema, SchemaTransformation, Struct } from "effect"
 import { ExternalSpanId, TraceKey } from "../Ids.ts"
-import type { DropReason, Session } from "../IngestCall.ts"
+import type { DropReason } from "../IngestCall.ts"
 import * as Otlp from "../Otlp.ts"
 import type { ExtractedCall } from "./adapter.ts"
 
@@ -136,25 +136,25 @@ export const StringArrayCoerced = Schema.Union([
   SingleNonJsonTag
 ])
 
-const ParquetUnwrappedValue = Schema.Union([
+const UnwrappedJsonValue = Schema.Union([
   Schema.Null,
   Schema.String,
   Schema.Array(Schema.Json),
   Schema.JsonObject
 ])
 
-export const ParquetJson = Schema.Union([
-  Schema.fromJsonString(ParquetUnwrappedValue),
+export const UnwrappedJson = Schema.Union([
+  Schema.fromJsonString(UnwrappedJsonValue),
   Schema.Json
 ])
 
-const VendorStructuredValue = Schema.Union([
+const StructuredJsonValue = Schema.Union([
   Schema.Array(Schema.Json),
   Schema.JsonObject
 ])
 
-export const VendorJson = Schema.Union([
-  Schema.fromJsonString(VendorStructuredValue),
+export const StructuredJson = Schema.Union([
+  Schema.fromJsonString(StructuredJsonValue),
   Schema.Json
 ])
 
@@ -609,7 +609,7 @@ export const buildExtractedCall = (input: {
   readonly error: Option.Option<ModelCall.Error>
   readonly firstTokenMs: Option.Option<Time.Millis>
   readonly at: Time.EpochMillis
-  readonly session: Option.Option<Session>
+  readonly session: Option.Option<EvalsIds.SessionId>
   readonly endUser: Option.Option<EvalsIds.EndUserId>
   readonly labels: Labels.Labels
 }): ExtractedCall => {

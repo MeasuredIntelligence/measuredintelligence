@@ -179,7 +179,7 @@ describe("Langfuse span adapter", () => {
       cost: 0.0035
     })
     expect(call.recorded.firstTokenMs).toBe(425)
-    expect(call.session).toEqual({ id: "lf_session_123456", via: "langfuse.session_id" })
+    expect(call.session).toBe("lf_session_123456")
     expect(call.endUser).toBe("user_42")
   })
 
@@ -251,8 +251,7 @@ describe("Langfuse span adapter", () => {
     expect(call.recorded.call.usage?.completion_tokens).toBe(40)
     expect(call.recorded.call.usage?.reasoning_tokens).toBe(15)
     expect(call.recorded.call.usage?.cost).toBeCloseTo(0.003, 10)
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-    expect(call.session).toEqual({ id: "generic_session_99", via: "session_id" })
+    expect(call.session).toBe("generic_session_99")
 
     const withEmptyCost = makeSpan({
       attributes: [
@@ -297,7 +296,7 @@ describe("Langfuse span adapter", () => {
     expect(untypedCall.dialect).toBe("langfuse")
     expect(untypedCall.messages).toEqual([{ role: "user", content: "Summarize this." }])
     expect(untypedCall.reply).toEqual({ role: "assistant", content: "Short summary." })
-    expect(untypedCall.session).toEqual({ id: "ctx_session_01", via: "gen_ai.conversation.id" })
+    expect(untypedCall.session).toBe("ctx_session_01")
     expect(untypedCall.endUser).toBe("ctx_user")
 
     const nonGeneration = makeSpan({
@@ -861,8 +860,7 @@ describe("Braintrust span adapter", () => {
       cost: 0.0025
     })
     expect(mergedCall.recorded.firstTokenMs).toBe(450)
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-    expect(mergedCall.session).toEqual({ id: "flat_bt_session", via: "session_id" })
+    expect(mergedCall.session).toBe("flat_bt_session")
     expect(mergedCall.endUser).toBe("flat_bt_user")
 
     const nestedOnlySpan = makeSpan({
@@ -882,8 +880,7 @@ describe("Braintrust span adapter", () => {
 
     const nestedCall = expectSuccess([nestedOnlySpan])
 
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-    expect(nestedCall.session).toEqual({ id: "only_nested_session", via: "session_id" })
+    expect(nestedCall.session).toBe("only_nested_session")
     expect(nestedCall.endUser).toBe("only_nested_user")
 
     const nullOutputSpan = makeSpan({
@@ -928,8 +925,7 @@ describe("Braintrust span adapter", () => {
 
     const propagated = expectSuccess([rootTask, childLlm])
 
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-    expect(propagated.session).toEqual({ id: "bt_root_session", via: "session_id" })
+    expect(propagated.session).toBe("bt_root_session")
     expect(propagated.endUser).toBe("bt_root_user")
     expect(propagated.labels).toEqual({ env: "prod" })
 
@@ -1132,8 +1128,7 @@ describe("OpenLLMetry span adapter", () => {
       stop: ["STOP"],
       seed: 7
     })
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-    expect(call.session).toEqual({ id: "tl_session_987654", via: "session_id" })
+    expect(call.session).toBe("tl_session_987654")
   })
 
   it("extracts OTel deprecated span events including tool messages and gen_ai.choice", () => {
@@ -1233,8 +1228,7 @@ describe("OpenLLMetry span adapter", () => {
 
     expect(call.dialect).toBe("openllmetry")
     expect(call.model).toBe("claude-sonnet-4-20250514")
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-    expect(call.session).toEqual({ id: "ls_session_abc123", via: "session_id" })
+    expect(call.session).toBe("ls_session_abc123")
     expect(call.toolsCaptured).toBe(true)
     expect(call.tools[0]?.name).toBe("run_check")
     expect(call.messages).toEqual([
@@ -1605,8 +1599,7 @@ describe("OpenLLMetry span adapter", () => {
 
     const call = expectSuccess([langsmithSpan])
 
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal read by OTLP ingest consumers
-    expect(call.session).toEqual({ id: "ls_meta_session_42", via: "session_id" })
+    expect(call.session).toBe("ls_meta_session_42")
     expect(call.endUser).toBe("ls_user_7")
     expect(call.recorded.call.sampling).toEqual({
       temperature: 0.2,

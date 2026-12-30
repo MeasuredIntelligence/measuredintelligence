@@ -1,7 +1,6 @@
 import { type ModelCall, Time, type Tool, Wire } from "@measuredintelligence/evals-core/schemas"
 import { Effect, Option, Predicate, Result, Schema } from "effect"
 import { ExternalSpanId } from "../Ids.ts"
-import type { Session } from "../IngestCall.ts"
 import type { RowExtractor } from "../internal/adapter.ts"
 import * as Normalize from "../internal/ingestNormalize.ts"
 import {
@@ -32,8 +31,8 @@ const Row = Schema.Struct({
   id: Normalize.soft(TrimmedExternalSpanId),
   trace_id: Normalize.soft(Normalize.TrimmedNonEmpty),
   type: Normalize.soft(Normalize.TrimmedNonEmpty),
-  input: Normalize.soft(Normalize.ParquetJson),
-  output: Normalize.soft(Normalize.ParquetJson),
+  input: Normalize.soft(Normalize.UnwrappedJson),
+  output: Normalize.soft(Normalize.UnwrappedJson),
   provided_model_name: Normalize.soft(Normalize.TrimmedModelName),
   model: Normalize.soft(Normalize.TrimmedModelName),
   model_parameters: Normalize.soft(Normalize.jsonOrJsonString(Normalize.SamplingInput)),
@@ -88,10 +87,7 @@ export const extractRow: RowExtractor = (raw) => {
 
   if (Option.isNone(externalSpanId)) return Result.fail("not_llm_span")
 
-  const session = Option.map(
-    Option.fromUndefinedOr(row.session_id),
-    (id): Session => ({ id, via: "langfuse.session_id" })
-  )
+  const session = Option.fromUndefinedOr(row.session_id)
 
   const traceKey = Normalize.normalizeTraceKey(row.session_id ?? row.trace_id ?? externalSpanId.value)
 

@@ -1,6 +1,6 @@
 import { type Message, Tool, Wire } from "@measuredintelligence/evals-core/schemas"
 import { Option, Predicate, Result, Schema } from "effect"
-import type { DropReason, Session } from "../IngestCall.ts"
+import type { DropReason } from "../IngestCall.ts"
 import type {
   ExtractedCall,
   SpanAdapter,
@@ -553,10 +553,7 @@ const extractContext = (attrs: Schema.JsonObject): SpanContextContribution => {
   const decoded = Option.getOrElse(decodeContextAttrs(attrs), (): typeof GenAiContextAttrs.Type => ({}))
 
   return {
-    session: Option.map(
-      Option.fromUndefinedOr(decoded["gen_ai.conversation.id"]),
-      (id): Session => ({ id, via: "gen_ai.conversation.id" })
-    ),
+    session: Option.fromUndefinedOr(decoded["gen_ai.conversation.id"]),
     endUser: Option.none(),
     labels: []
   }

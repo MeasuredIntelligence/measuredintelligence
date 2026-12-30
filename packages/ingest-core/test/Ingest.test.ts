@@ -8,6 +8,8 @@ const AnyValue = Data.taggedEnum<Otlp.AnyValue>()
 
 const TRACE_ID = Otlp.TraceId.make("0123456789abcdef0123456789abcdef")
 
+const TRACE_ID_2 = Otlp.TraceId.make("fedcba9876543210fedcba9876543210")
+
 const SPAN_ID_1 = Otlp.SpanId.make("1111111111111111")
 
 const SPAN_ID_2 = Otlp.SpanId.make("2222222222222222")
@@ -111,7 +113,7 @@ describe("Ingest", () => {
 
     expect(batch.calls).toHaveLength(1)
     const call = batch.calls[0]!
-    expect(call.session).toEqual({ id: "conv_12345678", via: "gen_ai.conversation.id" })
+    expect(call.session).toBe("conv_12345678")
     expect(call.endUser).toBe("alice@example.com")
     expect(call.labels).toEqual({ env: "prod" })
     expect(batch.catalogModelHints.get(call.externalSpanId)).toBe(EvalsIds.ModelId.make("openai/gpt-4o"))
@@ -332,8 +334,7 @@ describe("Ingest", () => {
     const callA = batch.calls[0]!
     const callB = batch.calls[1]!
 
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal for session.id
-    expect(callA.session).toEqual({ id: "root_sess_1234", via: "session_id" })
+    expect(callA.session).toBe("root_sess_1234")
     expect(callA.endUser).toBe("root-user")
     expect(batch.catalogModelHints.get(callA.externalSpanId)).toBe(EvalsIds.ModelId.make("openai/gpt-4o"))
     expect(batch.catalogModelHints.get(callB.externalSpanId)).toBe(EvalsIds.ModelId.make("anthropic/claude-3-5-sonnet"))
@@ -386,35 +387,34 @@ describe("Ingest", () => {
     )
   })
 
-  it("enforces session tier precedence across Langfuse, standard session.id, and vendor metadata", () => {
-    const hybridLangfuseVercel = spanWith(
+  it("prefers standard OTel session.id over adapter sessions and resolves competing adapters in dialect registry order", () => {
+    const standardOverAdapter = spanWith(
+      [
+        ...dialectFixtures.gen_ai.attributes,
+        str("session.id", "std_sess_1234"),
+        str("langsmith.trace.session_id", "project_uuid_9999")
+      ],
+      { traceId: TRACE_ID, spanId: SPAN_ID_1, parentSpanId: undefined }
+    )
+
+    const hybridVercelLangfuse = spanWith(
       [
         ...dialectFixtures.gen_ai.attributes,
         str("ai.telemetry.metadata.sessionId", "vercel_sess_1234"),
         str("langfuse.session.id", "lf_sess_5678")
       ],
-      { spanId: SPAN_ID_1 }
-    )
-
-    const standardAndBraintrust = spanWith(
-      [
-        ...dialectFixtures.gen_ai.attributes,
-        str("session.id", "std_sess_1234"),
-        str("braintrust.metadata.session_id", "bt_sess_5678")
-      ],
-      { spanId: SPAN_ID_2 }
+      { traceId: TRACE_ID_2, spanId: SPAN_ID_2, parentSpanId: undefined }
     )
 
     const batch = Ingest.extractOtlp({
       resourceSpans: [{
-        scopeSpans: [{ spans: [hybridLangfuseVercel, standardAndBraintrust] }]
+        scopeSpans: [{ spans: [standardOverAdapter, hybridVercelLangfuse] }]
       }]
     })
 
     expect(batch.calls).toHaveLength(2)
-    expect(batch.calls[0]?.session).toEqual({ id: "lf_sess_5678", via: "langfuse.session_id" })
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal for session.id
-    expect(batch.calls[1]?.session).toEqual({ id: "std_sess_1234", via: "session_id" })
+    expect(batch.calls[0]?.session).toBe("std_sess_1234")
+    expect(batch.calls[1]?.session).toBe("vercel_sess_1234")
   })
 
   it("preserves measured.labels.* when adapter tags already fill the 16-label cap", () => {

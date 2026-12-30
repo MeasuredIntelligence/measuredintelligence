@@ -1,6 +1,6 @@
 import { Wire } from "@measuredintelligence/evals-core/schemas"
 import { Option, Result, Schema } from "effect"
-import type { DropReason, Session } from "../IngestCall.ts"
+import type { DropReason } from "../IngestCall.ts"
 import type {
   ExtractedCall,
   SpanAdapter,
@@ -42,8 +42,8 @@ const decodeBraintrustContextAttrs = Schema.decodeUnknownOption(BraintrustContex
 const BraintrustAttrs = Schema.Struct({
   "braintrust.span_attributes.type": Normalize.soft(Normalize.TrimmedNonEmpty),
   "braintrust.span_attributes": Normalize.soft(Normalize.jsonOrJsonString(BraintrustSpanAttributes)),
-  "braintrust.input_json": Normalize.soft(Normalize.ParquetJson),
-  "braintrust.output_json": Normalize.soft(Normalize.ParquetJson),
+  "braintrust.input_json": Normalize.soft(Normalize.UnwrappedJson),
+  "braintrust.output_json": Normalize.soft(Normalize.UnwrappedJson),
   "braintrust.metadata": Normalize.soft(Normalize.jsonOrJsonString(Schema.JsonObject)),
   "braintrust.metrics": Normalize.soft(Normalize.jsonOrJsonString(Schema.JsonObject)),
   "gen_ai.response.model": Normalize.soft(Normalize.TrimmedModelName),
@@ -239,10 +239,7 @@ const extractContext = (attrs: Schema.JsonObject): SpanContextContribution => {
   const metadata = parseMetadata(Option.fromUndefinedOr(decoded["braintrust.metadata"]), attrs)
 
   return {
-    session: Option.map(
-      Option.fromUndefinedOr(metadata.session_id),
-      (id): Session => ({ id, via: "session_id" })
-    ),
+    session: Option.fromUndefinedOr(metadata.session_id),
     endUser: Option.fromUndefinedOr(metadata.user_id),
     labels: decoded["braintrust.tags"] !== undefined
       ? Normalize.tagEntries(decoded["braintrust.tags"])

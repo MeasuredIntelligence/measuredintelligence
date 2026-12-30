@@ -121,8 +121,7 @@ describe("BraintrustExport", () => {
       stop: ["DONE"],
       tool_choice: "auto"
     })
-    // oxlint-disable-next-line ambral/no-restated-constant -- wire contract: IngestSessionVia literal produced by BraintrustExport
-    expect(call.session).toEqual({ id: "session_bt_12345", via: "session_id" })
+    expect(call.session).toBe("session_bt_12345")
     expect(call.endUser).toBe("user@example.com")
     expect(call.labels).toEqual({ env: "prod", support: "" })
   })
@@ -518,7 +517,7 @@ describe("LangfuseExport", () => {
     expect(isIngestedCall(call)).toBe(true)
     expect(call.dialect).toBe("langfuse_export")
     expect(call.externalSpanId).toBe("obs-gen-1")
-    expect(call.session).toEqual({ id: "lf_session_98765", via: "langfuse.session_id" })
+    expect(call.session).toBe("lf_session_98765")
     expect(call.traceKey).toBe("lf_session_98765")
     expect(call.endUser).toBe("cust_42")
     expect(call.model).toBe("claude-sonnet-4-6")
