@@ -1,7 +1,7 @@
 import { Array as Arr, Match, Option, Predicate, Record, Result, Schema, Struct } from "effect"
+import * as Tool from "../internal/verifiersTool.ts"
 import type { ModelCall } from "../Verifiers/ModelCall.ts"
 import type { Sampling } from "../Verifiers/Sampling.ts"
-import * as Tool from "../Verifiers/Tool.ts"
 import * as Wire from "../Wire.ts"
 import { CapabilityName, SamplingKey } from "./Capabilities.ts"
 import { Effort } from "./Effort.ts"
@@ -356,6 +356,8 @@ export const ofCall = (call: ModelCall): Read => {
   if (endpoint.endsWith("/chat/completions")) return readChat(sampling)
 
   if (endpoint.endsWith("/messages")) return readMessages(unlifted(sampling))
+
+  if (endpoint === "otlp") return readChat(sampling)
 
   return { settings: {}, unread: unreadOf(sampling, {}) }
 }

@@ -1,0 +1,29 @@
+{
+  "name": "@measuredintelligence/ingest-core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "description": "Portable OpenTelemetry (OTLP) and vendor trace ingestion adapters for Verifiers traces and shadow replay.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MeasuredIntelligence/measuredintelligence.git",
+    "directory": "packages/ingest-core"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas": "./src/schemas.ts",
+    "./internal/*": null
+  },
+  "dependencies": {
+    "@measuredintelligence/evals-core": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "4.2.1",
+    "@types/node": "26.6.4",
+    "vitest": "5.0.4"
+  }
+}

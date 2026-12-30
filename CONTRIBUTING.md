@@ -25,7 +25,7 @@ uv sync --frozen
 
 ## Running checks, formatting, and tests
 
-### TypeScript packages (`packages/evals-core`, `packages/datasets-core`, `packages/api`, `packages/sdk`)
+### TypeScript packages (`packages/evals-core`, `packages/datasets-core`, `packages/ingest-core`, `packages/api`, `packages/sdk`)
 
 ```sh
 bun run check

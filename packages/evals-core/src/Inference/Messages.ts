@@ -1,6 +1,6 @@
 import { Match, Record, type Result, Schema, Stream, Struct } from "effect"
 import { ModelName } from "../Ids.ts"
-import { Name as ToolName } from "../Verifiers/Tool.ts"
+import { Name as ToolName } from "../internal/verifiersTool.ts"
 import * as Wire from "../Wire.ts"
 import * as ChatCompletions from "./ChatCompletions.ts"
 import type * as ClientRequest from "./ClientRequest.ts"

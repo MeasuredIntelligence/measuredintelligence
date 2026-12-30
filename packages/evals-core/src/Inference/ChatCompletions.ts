@@ -1,7 +1,7 @@
 import { Array as Arr, BigDecimal, Match, Option, Predicate, Record, type Result, Schema, Stream } from "effect"
 import { ModelName } from "../Ids.ts"
+import { Name as ToolName } from "../internal/verifiersTool.ts"
 import * as Time from "../Time.ts"
-import { Name as ToolName } from "../Verifiers/Tool.ts"
 import * as Wire from "../Wire.ts"
 import type * as ClientRequest from "./ClientRequest.ts"
 import * as Coverage from "./Coverage.ts"

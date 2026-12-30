@@ -94,13 +94,14 @@ infrastructure around it:
 
 ## Packages
 
-| Package                               | Path                                                 | Description                                                                                                                                                   |
-| ------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@measuredintelligence/evals-core`    | [`packages/evals-core`](./packages/evals-core)       | Shadow-replay and scoring engine, deterministic scorers, LLM-judge helpers, and trace/episode schemas (`Trace`, `Episode`, `TaskData`).                       |
-| `@measuredintelligence/datasets-core` | [`packages/datasets-core`](./packages/datasets-core) | Portable SFT dataset primitives: replay turn selection, example validation and patching, and native/TRL/OpenAI `messages` export.                             |
-| `@measuredintelligence/api`           | [`packages/api`](./packages/api)                     | HTTP API contracts, wire schemas, error types, and client helpers for Measured Intelligence APIs.                                                             |
-| `measuredintelligence` (TypeScript)   | [`packages/sdk`](./packages/sdk)                     | TypeScript SDK and Vitest integration for opening offline eval runs, propagating scenario headers to agents, reporting scores and verdicts, and closing runs. |
-| `measuredintelligence` (Python)       | [`python`](./python)                                 | Python SDK, `measured-verifiers` launcher, and Harbor plugin (`measuredintelligence.evals.harbor:Report`).                                                    |
+| Package                               | Path                                                 | Description                                                                                                                                                     |
+| ------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@measuredintelligence/evals-core`    | [`packages/evals-core`](./packages/evals-core)       | Shadow-replay and scoring engine, deterministic scorers, LLM-judge helpers, and trace/episode schemas (`Trace`, `Episode`, `TaskData`).                         |
+| `@measuredintelligence/datasets-core` | [`packages/datasets-core`](./packages/datasets-core) | Portable SFT dataset primitives: replay turn selection, example validation and patching, and native/TRL/OpenAI `messages` export.                               |
+| `@measuredintelligence/ingest-core`   | [`packages/ingest-core`](./packages/ingest-core)     | Portable OpenTelemetry (OTLP) and vendor trace ingestion adapters (`gen_ai`, OpenInference, Vercel AI, Langfuse, Braintrust, OpenLLMetry) for Verifiers traces. |
+| `@measuredintelligence/api`           | [`packages/api`](./packages/api)                     | HTTP API contracts, wire schemas, error types, and client helpers for Measured Intelligence APIs.                                                               |
+| `measuredintelligence` (TypeScript)   | [`packages/sdk`](./packages/sdk)                     | TypeScript SDK and Vitest integration for opening offline eval runs, propagating scenario headers to agents, reporting scores and verdicts, and closing runs.   |
+| `measuredintelligence` (Python)       | [`python`](./python)                                 | Python SDK, `measured-verifiers` launcher, and Harbor plugin (`measuredintelligence.evals.harbor:Report`).                                                      |
 
 ## Shadow replay quickstart
 

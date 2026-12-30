@@ -13,8 +13,6 @@
  */
 import { Match, Option, Predicate, Schema } from "effect"
 import * as ChatCompletions from "../Inference/ChatCompletions.ts"
-import type * as Time from "../Time.ts"
-import * as Wire from "../Wire.ts"
 import {
   type Assistant,
   type Content,
@@ -23,10 +21,12 @@ import {
   Role,
   type Tool as ToolMessage,
   type ToolCall
-} from "./Message.ts"
+} from "../internal/verifiersMessage.ts"
+import { Name as ToolName, Tool } from "../internal/verifiersTool.ts"
+import type * as Time from "../Time.ts"
+import * as Wire from "../Wire.ts"
 import * as Response from "./Response.ts"
 import { Sampling } from "./Sampling.ts"
-import { Name as ToolName, Tool } from "./Tool.ts"
 import * as Usage from "./Usage.ts"
 
 const truthy = (value: Schema.Json): boolean => {
@@ -98,7 +98,7 @@ const toolCallOf = (call: Schema.Json): Option.Option<ToolCall> => {
   }))
 }
 
-const parseAssistant = (raw: Schema.JsonObject): Assistant => {
+export const parseAssistant = (raw: Schema.JsonObject): Assistant => {
   const content = raw["content"]
 
   const text = Array.isArray(content)
@@ -136,7 +136,7 @@ const contentToParts = (content: ChatCompletions.Content | null): Content => {
   })
 }
 
-const parseMessage = (raw: ChatCompletions.Message): Message =>
+export const parseMessage = (raw: ChatCompletions.Message): Message =>
   Match.value(isRole(raw.role) ? raw.role : "user").pipe(
     Match.when("system", (): Message => ({ role: "system", content: contentToParts(raw.content ?? null) })),
     Match.when("user", (): Message => ({ role: "user", content: contentToParts(raw.content ?? null) })),

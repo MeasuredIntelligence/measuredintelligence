@@ -12,11 +12,11 @@
 import { Match, Option, Predicate, Schema } from "effect"
 import * as Messages from "../Inference/Messages.ts"
 import * as PythonJson from "../internal/pythonJson.ts"
+import type { Assistant, Content, ContentPart, Message, ToolCall } from "../internal/verifiersMessage.ts"
+import { Name as ToolName, Tool } from "../internal/verifiersTool.ts"
 import * as Wire from "../Wire.ts"
-import type { Assistant, Content, ContentPart, Message, ToolCall } from "./Message.ts"
 import type * as Response from "./Response.ts"
 import { Sampling } from "./Sampling.ts"
-import { Name as ToolName, Tool } from "./Tool.ts"
 import * as Usage from "./Usage.ts"
 
 const textOf = (value: Schema.Json): string => Predicate.isString(value) ? value : ""
@@ -35,7 +35,7 @@ const rankOf = (block: Schema.JsonObject): number => THINKING_ORDER.get(textOf(b
 const byThinkingOrder = (blocks: ReadonlyArray<Schema.JsonObject>): ReadonlyArray<Schema.JsonObject> =>
   blocks.toSorted((a, b) => rankOf(a) - rankOf(b))
 
-const parseContent = (content: Schema.Json): Content => {
+export const parseContent = (content: Schema.Json): Content => {
   if (Predicate.isString(content)) return content
   const blocks = Array.isArray(content) ? content.filter(Wire.isJsonObject) : []
   const only = blocks.length === 1 && Array.isArray(content) && content.length === 1 ? blocks[0] : undefined
@@ -69,7 +69,7 @@ const toolCallOf = (block: Schema.JsonObject): ToolCall => {
   })
 }
 
-const assistantOf = (blocks: ReadonlyArray<Schema.JsonObject>): Assistant => {
+export const assistantOf = (blocks: ReadonlyArray<Schema.JsonObject>): Assistant => {
   const text = blocks.flatMap((block) => block["type"] === "text" ? [textOf(block["text"])] : []).join("")
   const reasoning = blocks.flatMap((block) => block["type"] === "thinking" ? [textOf(block["thinking"])] : []).join("")
   const calls = blocks.flatMap((block) => block["type"] === "tool_use" ? [toolCallOf(block)] : [])

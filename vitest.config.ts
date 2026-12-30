@@ -31,6 +31,7 @@ const config: ViteUserConfig = {
     projects: [
       project("@measuredintelligence/evals-core", "packages/evals-core"),
       project("@measuredintelligence/datasets-core", "packages/datasets-core"),
+      project("@measuredintelligence/ingest-core", "packages/ingest-core"),
       project("@measuredintelligence/api", "packages/api"),
       project("measuredintelligence", "packages/sdk", { test: { testTimeout: 30_000 } })
     ]

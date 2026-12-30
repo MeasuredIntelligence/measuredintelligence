@@ -7,6 +7,8 @@
     { "path": "packages/evals-core/test/fixtures" },
     { "path": "packages/datasets-core" },
     { "path": "packages/datasets-core/test" },
+    { "path": "packages/ingest-core" },
+    { "path": "packages/ingest-core/test" },
     { "path": "packages/api" },
     { "path": "packages/api/test" },
     { "path": "packages/sdk" },

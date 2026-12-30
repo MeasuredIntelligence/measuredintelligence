@@ -109,3 +109,12 @@ export const Bytes = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Sch
 })
 
 export type Bytes = typeof Bytes.Type
+
+export const EndUserId = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9._:@+-]{1,128}$/)).pipe(
+  Schema.brand("EndUserId")
+).annotate({
+  identifier: "EndUserId",
+  description: "1 to 128 letters, digits, and `. _ : @ + -`: the customer's own id for the person served."
+})
+
+export type EndUserId = typeof EndUserId.Type

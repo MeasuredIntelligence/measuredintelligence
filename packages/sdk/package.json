@@ -1,6 +1,6 @@
 {
   "name": "measuredintelligence",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "license": "Apache-2.0",
   "type": "module",
   "description": "The Measured Intelligence SDK: report offline eval suites, hand each scenario's agent its headers, and close runs.",

@@ -100,6 +100,7 @@ const isAllowedRuntimeExternal = (specifier: string): boolean =>
 const isAllowedDeclarationExternal = (specifier: string): boolean =>
   specifier === "@measuredintelligence/evals-core/schemas" ||
   specifier === "@measuredintelligence/datasets-core/schemas" ||
+  specifier === "@measuredintelligence/ingest-core/schemas" ||
   isAllowedRuntimeExternal(specifier)
 
 const uncommented = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")

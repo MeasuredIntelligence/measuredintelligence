@@ -230,6 +230,40 @@ describe("Settings.ofCall", () => {
     })
   })
 
+  it("reads an OTLP-ingested call's sampling using chat format", () => {
+    const otlp = Settings.ofCall({
+      endpoint: "otlp",
+      sampling: {
+        temperature: 0.4,
+        top_p: 0.9,
+        top_k: 40,
+        max_tokens: 256,
+        reasoning_effort: "high",
+        stop: ["END"],
+        tool_choice: "auto",
+        parallel_tool_calls: false
+      }
+    })
+
+    expect(otlp).toEqual({
+      settings: {
+        temperature: 0.4,
+        topP: 0.9,
+        topK: 40,
+        maxTokens: 256,
+        reasoning: effort("high"),
+        stop: ["END"],
+        toolChoice: { mode: ToolMode.cases.Auto.make({}), parallel: false }
+      },
+      unread: []
+    })
+
+    expect(Settings.ofCall({ endpoint: "otlp", sampling: { temperature: 0.5, custom_flag: true } })).toEqual({
+      settings: { temperature: 0.5 },
+      unread: ["custom_flag"]
+    })
+  })
+
   it("reads none of a call over another endpoint, or none", () => {
     const sampling = { top_k: 40, reasoning_effort: "high" }
 
