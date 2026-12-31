@@ -1,5 +1,6 @@
 import { Array as Arr, Exit, Match, Option, Record, Schema } from "effect"
 import type { ModelName } from "../Ids.ts"
+import { Status } from "../internal/httpStatus.ts"
 import * as Time from "../Time.ts"
 import * as Anthropic from "../Verifiers/Anthropic.ts"
 import * as Chat from "../Verifiers/Chat.ts"
@@ -16,11 +17,9 @@ import * as Messages from "./Messages.ts"
 import * as Settings from "./Settings.ts"
 import * as Tokens from "./Tokens.ts"
 
-export const ERROR_CODE_MAX_LENGTH = 128
+export { Status }
 
-export const Status = Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 599 })).annotate({
-  identifier: "HttpStatus"
-})
+export const ERROR_CODE_MAX_LENGTH = 128
 
 export const ErrorCode = Schema.String.check(Schema.isMaxLength(ERROR_CODE_MAX_LENGTH)).pipe(
   Schema.brand("ObservedResponseErrorCode")
@@ -58,12 +57,16 @@ export type ObservedResponse = typeof ObservedResponse.Type
 
 export type End = "done" | "failed" | "interrupted"
 
+export const contextLengthCode = ErrorCode.make(ChatCompletions.contextLengthCode)
+
+export const upstreamUnavailable: Error = {
+  code: ErrorCode.make(ChatCompletions.upstreamUnavailable.body.error.code),
+  message: "The provider's connection failed before the response ended"
+}
+
 const END_ERRORS = {
   done: undefined,
-  failed: {
-    code: ErrorCode.make("upstream_unavailable"),
-    message: "The provider's connection failed before the response ended"
-  },
+  failed: upstreamUnavailable,
   interrupted: { code: ErrorCode.make("client_closed"), message: "The client went away before the response ended" }
 } satisfies { readonly [E in End]: Error | undefined }
 
@@ -73,7 +76,7 @@ export const endOf = (exit: Exit.Exit<unknown, unknown>): End => {
   return Exit.hasInterrupts(exit) ? "interrupted" : "failed"
 }
 
-const malformed: Error = {
+export const malformed: Error = {
   code: ErrorCode.make(ChatCompletions.malformedResponse.error.code),
   message: ChatCompletions.malformedResponse.error.message
 }

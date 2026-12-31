@@ -1,8 +1,10 @@
 import { Schema } from "effect"
-import { GenerationId } from "../Ids.ts"
+import { CallId, GenerationId } from "../Ids.ts"
 import { TokenCount, type Tokens } from "../internal/tokenCounts.ts"
 import type * as ChatCompletions from "./ChatCompletions.ts"
 import type * as Messages from "./Messages.ts"
+
+export { CallId }
 
 export { ShownCostUsd, TokenCount, Tokens } from "../internal/tokenCounts.ts"
 
@@ -37,10 +39,6 @@ export const messagesTokensOf = (usage: Messages.Usage): Tokens => {
     cacheWriteHour: tokenCount(Math.min(usage.cache_creation?.ephemeral_1h_input_tokens ?? 0, cacheWrite))
   }
 }
-
-export const CallId = Schema.NonEmptyString.pipe(Schema.brand("CallId")).annotate({ identifier: "CallId" })
-
-export type CallId = typeof CallId.Type
 
 export const ProviderCostUsd = Schema.Finite.pipe(Schema.brand("ProviderCostUsd")).annotate({
   identifier: "ProviderCostUsd"

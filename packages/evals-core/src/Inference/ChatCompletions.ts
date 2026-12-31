@@ -481,6 +481,8 @@ export const ContextExceeded = Schema.Struct({
 
 export type ContextExceeded = typeof ContextExceeded.Type
 
+export const contextLengthCode = ErrorCode.make("context_length_exceeded")
+
 export const contextLengthExceeded = ({ tokens, window }: ContextExceeded): ErrorBody => ({
   error: {
     message: [
@@ -491,7 +493,7 @@ export const contextLengthExceeded = ({ tokens, window }: ContextExceeded): Erro
       "Please reduce the length of the messages."
     ].join(" "),
     type: ErrorType.make("invalid_request_error"),
-    code: ErrorCode.make("context_length_exceeded"),
+    code: contextLengthCode,
     param: ErrorParam.make("messages")
   }
 })

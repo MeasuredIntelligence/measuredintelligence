@@ -39,6 +39,8 @@ export * as Ids from "./Ids.ts"
 
 export * as Inference from "./Inference/Inference.ts"
 
+export * as RequestFailure from "./Inference/RequestFailure.ts"
+
 export * as Labels from "./Label/Labels.ts"
 
 export * as Model from "./Model/Model.ts"

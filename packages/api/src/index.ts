@@ -38,6 +38,8 @@ export * as Inference from "./Inference/Inference.ts"
 
 export * as RequestAnalytics from "./Inference/RequestAnalytics.ts"
 
+export * as RequestFailure from "./Inference/RequestFailure.ts"
+
 export * as Labels from "./Label/Labels.ts"
 
 export * as LegacyBrand from "./LegacyBrand.ts"

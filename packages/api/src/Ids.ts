@@ -6,6 +6,10 @@ import { ResourceName, WorkloadPath } from "./internal/workloadPath.ts"
 
 export * from "./internal/reportIds.ts"
 
+export const CallId = EvalsIds.CallId
+
+export type CallId = EvalsIds.CallId
+
 export const UserName = Schema.String.pipe(Schema.brand("UserName")).annotate({ identifier: "UserName" })
 
 export type UserName = typeof UserName.Type

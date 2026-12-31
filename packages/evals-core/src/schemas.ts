@@ -2,6 +2,8 @@ export * as Ids from "./Ids.ts"
 
 export * as Effort from "./Inference/Effort.ts"
 
+export * as HttpStatus from "./internal/httpStatus.ts"
+
 export * as Tokens from "./internal/tokenCounts.ts"
 
 export * as Message from "./internal/verifiersMessage.ts"

@@ -20,6 +20,10 @@ export const GenerationId = Schema.NonEmptyString.check(Schema.isMaxLength(GENER
 
 export type GenerationId = typeof GenerationId.Type
 
+export const CallId = Schema.NonEmptyString.pipe(Schema.brand("CallId")).annotate({ identifier: "CallId" })
+
+export type CallId = typeof CallId.Type
+
 export const TraceId = Schema.NonEmptyString.pipe(Schema.brand("TraceId")).annotate({ identifier: "TraceId" })
 
 export type TraceId = typeof TraceId.Type

@@ -18,3 +18,14 @@ export const settledAtMatchesStatus = Schema.makeFilter(
 export const SESSION_HEADER = "x-session-id"
 
 export const END_USER_HEADER = LegacyBrand.headers.endUser.current
+
+export const Outcome = Schema.Literals([
+  "recorded",
+  "untagged",
+  "unsupported_tools",
+  "not_served",
+  "recordings_off",
+  "not_recorded"
+]).annotate({ identifier: "RecordingOutcome" })
+
+export type Outcome = typeof Outcome.Type
